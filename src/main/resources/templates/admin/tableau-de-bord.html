@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/gabarit :: head(${titre})}"></head>
+<body class="app-body">
+
+<aside th:replace="~{fragments/gabarit :: sidebar(${role}, ${active})}"></aside>
+
+<div class="app-contenu">
+    <header th:replace="~{fragments/gabarit :: topbar(${role}, ${filAriane}, ${recherche}, ${utilisateur})}"></header>
+
+    <main class="app-page app-page--dashboard">
+        <div class="entete-page entete-page--dashboard">
+            <div>
+                <h1 class="titre-page">Tableau de bord</h1>
+                <p class="sous-titre-page" th:text="${tableauBord.sousTitre}">Vue d'ensemble de l'établissement · Semestre 1 2026-2027</p>
+            </div>
+            <div class="actions-page actions-dashboard">
+                <a class="bouton-admin" th:href="@{/admin/eleves}">Voir les élèves</a>
+                <a class="bouton-admin bouton-admin--primaire" th:href="@{/admin/inscriptions}">+ Nouvelle inscription</a>
+            </div>
+        </div>
+
+        <section class="grille-kpi" aria-label="Indicateurs clés">
+            <article class="carte-kpi">
+                <p class="carte-kpi__label">Élèves inscrits</p>
+                <p class="carte-kpi__valeur" th:text="${tableauBord.elevesInscritsFormate}">1 248</p>
+                <p class="carte-kpi__comparaison"
+                   th:if="${tableauBord.comparaisonEleves != null}"
+                   th:classappend="${tableauBord.tendanceEleves != null ? ' carte-kpi__comparaison--' + tableauBord.tendanceEleves : ''}">
+                    <span class="carte-kpi__tendance" th:if="${tableauBord.tendanceEleves == 'hausse'}" aria-hidden="true">▲</span>
+                    <span class="carte-kpi__tendance" th:if="${tableauBord.tendanceEleves == 'baisse'}" aria-hidden="true">▼</span>
+                    <span th:text="${tableauBord.comparaisonEleves}">+36 par rapport à 2025-2026</span>
+                </p>
+            </article>
+
+            <article class="carte-kpi">
+                <p class="carte-kpi__label">Enseignants</p>
+                <p class="carte-kpi__valeur" th:text="${tableauBord.enseignantsFormate}">74</p>
+                <p class="carte-kpi__comparaison carte-kpi__comparaison--stable"
+                   th:text="${tableauBord.sousTitreEnseignants}">Stable</p>
+            </article>
+
+            <article class="carte-kpi">
+                <p class="carte-kpi__label">Classes</p>
+                <p class="carte-kpi__valeur" th:text="${tableauBord.classesFormate}">38</p>
+                <p class="carte-kpi__comparaison carte-kpi__comparaison--stable"
+                   th:text="${tableauBord.sousTitreClasses}">6 niveaux</p>
+            </article>
+
+            <article class="carte-kpi">
+                <p class="carte-kpi__label">Absences aujourd'hui</p>
+                <p class="carte-kpi__valeur" th:text="${tableauBord.absencesFormate}">41</p>
+                <p class="carte-kpi__comparaison carte-kpi__comparaison--baisse"
+                   th:text="${tableauBord.pourcentageAbsences}">3,3 % des élèves</p>
+            </article>
+        </section>
+
+        <div class="grille-dashboard">
+            <section class="carte-dashboard carte-graphique" aria-labelledby="titre-effectifs">
+                <header class="carte-dashboard__entete">
+                    <h2 class="carte-dashboard__titre" id="titre-effectifs">Effectifs par niveau</h2>
+                    <span class="carte-dashboard__meta" th:text="'Année ' + ${tableauBord.anneeLibelle}">Année 2026-2027</span>
+                </header>
+                <div class="carte-dashboard__corps carte-graphique__corps">
+                    <p class="dashboard-vide" th:if="${#lists.isEmpty(tableauBord.effectifsNiveaux)}">
+                        Aucun effectif à afficher.
+                    </p>
+                    <div class="graphique__colonnes" th:if="${!#lists.isEmpty(tableauBord.effectifsNiveaux)}">
+                        <div class="graphique__grille" aria-hidden="true"></div>
+                        <div class="graphique__colonne" th:each="niveau : ${tableauBord.effectifsNiveaux}">
+                            <span class="graphique__valeur" th:text="${niveau.effectifFormate}">210</span>
+                            <div class="graphique__zone">
+                                <div class="graphique__barre"
+                                     th:classappend="${niveau.accentue} ? ' graphique__barre--accentuee' : ''"
+                                     th:style="'height:' + ${niveau.hauteurPourcent} + '%'"></div>
+                            </div>
+                            <span class="graphique__niveau" th:text="${niveau.niveau}">1AC</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="carte-dashboard carte-alertes" aria-labelledby="titre-alertes">
+                <header class="carte-dashboard__entete">
+                    <h2 class="carte-dashboard__titre" id="titre-alertes">Alertes</h2>
+                </header>
+                <div class="carte-dashboard__corps carte-alertes__corps">
+                    <p class="dashboard-vide" th:if="${#lists.isEmpty(tableauBord.alertes)}">
+                        Aucune alerte à signaler.
+                    </p>
+                    <ul class="alertes-liste" th:if="${!#lists.isEmpty(tableauBord.alertes)}">
+                        <li class="alerte-ligne" th:each="alerte : ${tableauBord.alertes}">
+                            <span class="badge-statut" th:classappend="${' badge-statut--' + alerte.type}"
+                                  th:text="${alerte.libelle}">À traiter</span>
+                            <p class="alerte-ligne__texte" th:text="${alerte.texte}">12 notes manquantes en Physique-Chimie, 2AC-1</p>
+                        </li>
+                    </ul>
+                </div>
+            </section>
+        </div>
+
+        <section class="carte-dashboard carte-inscriptions-recentes" aria-labelledby="titre-dernieres-inscriptions">
+            <header class="carte-dashboard__entete">
+                <h2 class="carte-dashboard__titre" id="titre-dernieres-inscriptions">Dernières inscriptions</h2>
+                <a class="lien-dashboard" th:href="@{/admin/inscriptions}">Tout voir</a>
+            </header>
+            <div class="tableau-dashboard__conteneur">
+                <table class="tableau-dashboard">
+                    <colgroup>
+                        <col class="col-dashboard-eleve">
+                        <col class="col-dashboard-classe">
+                        <col class="col-dashboard-date">
+                        <col class="col-dashboard-statut">
+                    </colgroup>
+                    <thead>
+                    <tr>
+                        <th scope="col">Élève</th>
+                        <th scope="col">Classe</th>
+                        <th scope="col">Date</th>
+                        <th scope="col">Statut</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(tableauBord.dernieresInscriptions)}">
+                        <td colspan="4" class="tableau-dashboard__vide">Aucune inscription récente.</td>
+                    </tr>
+                    <tr th:each="inscription : ${tableauBord.dernieresInscriptions}">
+                        <td>
+                            <div class="cellule-eleve">
+                                <span th:replace="~{fragments/gabarit :: avatar(${inscription.initiales}, ${inscription.couleurAvatar})}"></span>
+                                <span class="cellule-eleve__texte">
+                                    <span class="cellule-eleve__nom" th:text="${inscription.prenom + ' ' + inscription.nom}">Salma El Amrani</span>
+                                    <span class="cellule-eleve__code" th:text="${inscription.codeMassar}">R138204419</span>
+                                </span>
+                            </div>
+                        </td>
+                        <td th:text="${inscription.classe}">3AC-2</td>
+                        <td th:text="${inscription.dateFormatee}">14 déc. 2026</td>
+                        <td>
+                            <span th:replace="~{fragments/gabarit :: badge(${inscription.typeBadge}, ${inscription.libelleStatutDashboard})}"></span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
+
+</body>
+</html>

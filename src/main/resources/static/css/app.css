@@ -2047,3 +2047,357 @@ select {
         margin-top: 42px;
     }
 }
+
+/* ==========================================================================
+   Tableau de bord administrateur (écran 02)
+   ========================================================================== */
+.entete-page--dashboard {
+    margin-bottom: 22px;
+}
+
+.actions-dashboard {
+    gap: 12px;
+}
+
+.actions-dashboard .bouton-admin {
+    height: 38px;
+    font-size: 13.5px;
+}
+
+.grille-kpi {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.carte-kpi {
+    min-height: 127px;
+    padding: 18px 21px 22px;
+    background: #FFFFFF;
+    border: 1px solid #E4EAEF;
+    border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(16, 43, 62, 0.04);
+}
+
+.carte-kpi__label {
+    margin: 0;
+    color: #667481;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.2;
+}
+
+.carte-kpi__valeur {
+    margin: 9px 0 0;
+    color: #16232E;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.5px;
+}
+
+.carte-kpi__comparaison {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 7px 0 0;
+    color: #7A8793;
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1.3;
+}
+
+.carte-kpi__comparaison--hausse {
+    color: #1C8A4A;
+}
+
+.carte-kpi__comparaison--baisse {
+    color: #C0392B;
+}
+
+.carte-kpi__comparaison--stable {
+    color: #7A8793;
+}
+
+.carte-kpi__tendance {
+    display: inline-block;
+    font-size: 9px;
+    line-height: 1;
+}
+
+.grille-dashboard {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 24px;
+    margin-top: 20px;
+    align-items: stretch;
+}
+
+.carte-dashboard {
+    overflow: hidden;
+    background: #FFFFFF;
+    border: 1px solid #E4EAEF;
+    border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(16, 43, 62, 0.04);
+}
+
+.carte-dashboard__entete {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 56px;
+    padding: 0 20px;
+    border-bottom: 1px solid #EEF2F5;
+}
+
+.carte-dashboard__titre {
+    margin: 0;
+    color: #16232E;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.1px;
+}
+
+.carte-dashboard__meta {
+    color: #667481;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
+.carte-dashboard__corps {
+    padding: 18px 20px;
+}
+
+.carte-graphique__corps {
+    padding: 37px 24px 40px;
+}
+
+.graphique__colonnes {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    gap: 42px;
+}
+
+.graphique__grille {
+    position: absolute;
+    top: 26px;
+    right: 38px;
+    left: 38px;
+    z-index: 0;
+    height: 188px;
+    border-bottom: 1px solid #EEF2F5;
+    background-image: repeating-linear-gradient(
+            to bottom,
+            #EEF2F5 0,
+            #EEF2F5 1px,
+            transparent 1px,
+            transparent 62.6667px
+    );
+    pointer-events: none;
+}
+
+.graphique__colonne {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 62px;
+}
+
+.graphique__valeur {
+    margin-bottom: 8px;
+    color: #1D2C38;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 18px;
+}
+
+.graphique__zone {
+    display: flex;
+    align-items: flex-end;
+    width: 62px;
+    height: 188px;
+}
+
+.graphique__barre {
+    width: 100%;
+    min-height: 2px;
+    background: var(--couleur-action);
+    border-radius: 2px 2px 0 0;
+}
+
+.graphique__barre--accentuee {
+    background: var(--couleur-logo);
+}
+
+.graphique__niveau {
+    margin-top: 11px;
+    color: #667481;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 18px;
+}
+
+.carte-alertes__corps {
+    padding: 0;
+}
+
+.alertes-liste {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.alerte-ligne {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 20px;
+}
+
+.alerte-ligne + .alerte-ligne {
+    border-top: 1px solid #EEF2F5;
+}
+
+.alerte-ligne .badge-statut {
+    flex: 0 0 auto;
+    margin-top: 1px;
+}
+
+.alerte-ligne__texte {
+    flex: 1;
+    min-width: 0;
+    max-width: 315px;
+    margin: 0;
+    color: #1D2C38;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.45;
+}
+
+.dashboard-vide {
+    margin: 0;
+    padding: 28px 20px;
+    color: #7A8793;
+    font-size: 14px;
+    line-height: 1.45;
+    text-align: center;
+}
+
+.carte-inscriptions-recentes {
+    margin-top: 20px;
+}
+
+.lien-dashboard {
+    color: var(--couleur-action);
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.3;
+    text-decoration: none;
+}
+
+.lien-dashboard:hover {
+    color: var(--couleur-action-survol);
+    text-decoration: underline;
+}
+
+.tableau-dashboard__conteneur {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.tableau-dashboard {
+    width: 100%;
+    min-width: 760px;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.col-dashboard-eleve {
+    width: 35.2%;
+}
+
+.col-dashboard-classe {
+    width: 14.2%;
+}
+
+.col-dashboard-date {
+    width: 21.4%;
+}
+
+.col-dashboard-statut {
+    width: 29.2%;
+}
+
+.tableau-dashboard thead th {
+    padding: 12px 19px;
+    color: #667481;
+    background: #F7F9FB;
+    border-top: 1px solid #EDF1F4;
+    border-bottom: 1px solid #EDF1F4;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.35;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.tableau-dashboard tbody td {
+    padding: 15px 19px;
+    color: #1D2C38;
+    border-bottom: 1px solid #EEF2F5;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.35;
+    vertical-align: middle;
+}
+
+.tableau-dashboard tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.tableau-dashboard tbody tr:hover td {
+    background: #FAFCFD;
+}
+
+.tableau-dashboard__vide {
+    padding: 38px 19px !important;
+    color: #7A8793 !important;
+    text-align: center;
+}
+
+@media (max-width: 1180px) {
+    .grille-kpi {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .grille-dashboard {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 720px) {
+    .grille-kpi {
+        grid-template-columns: 1fr;
+    }
+
+    .graphique__colonnes {
+        gap: 18px;
+    }
+
+    .graphique__grille {
+        right: 10px;
+        left: 10px;
+    }
+
+    .graphique__colonne,
+    .graphique__zone {
+        width: 44px;
+    }
+}

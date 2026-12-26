@@ -1,6 +1,7 @@
 package com.gestionscolaire.controller;
 
 import com.gestionscolaire.service.ComptePrincipal;
+import com.gestionscolaire.service.DashboardAdminService;
 import com.gestionscolaire.service.ProfilConnecteService;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -8,22 +9,31 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
 /**
- * Pages d'attente de l'étape 3 : elles servent uniquement à vérifier
- * l'authentification et la redirection par rôle. Elles seront remplacées
- * par les tableaux de bord des étapes 10 à 12.
+ * Tableau de bord administrateur et pages d'attente des autres rôles,
+ * qui seront remplacées aux étapes 11 et 12.
  */
 @Controller
 public class TableauDeBordController {
 
     private final ProfilConnecteService profilConnecteService;
+    private final DashboardAdminService dashboardAdminService;
 
-    public TableauDeBordController(ProfilConnecteService profilConnecteService) {
+    public TableauDeBordController(ProfilConnecteService profilConnecteService,
+                                   DashboardAdminService dashboardAdminService) {
         this.profilConnecteService = profilConnecteService;
+        this.dashboardAdminService = dashboardAdminService;
     }
 
     @GetMapping("/admin")
     public String espaceAdmin(@AuthenticationPrincipal ComptePrincipal compte, Model modele) {
-        return pageAttente(compte, "Administrateur", modele);
+        modele.addAttribute("titre", "Tableau de bord");
+        modele.addAttribute("role", compte.getRole().name());
+        modele.addAttribute("active", "dashboard");
+        modele.addAttribute("filAriane", "Accueil / Tableau de bord");
+        modele.addAttribute("recherche", "");
+        modele.addAttribute("utilisateur", profilConnecteService.pour(compte));
+        modele.addAttribute("tableauBord", dashboardAdminService.charger());
+        return "admin/tableau-de-bord";
     }
 
     @GetMapping("/enseignant")

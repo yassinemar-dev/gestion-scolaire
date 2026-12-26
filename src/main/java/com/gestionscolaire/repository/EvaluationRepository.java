@@ -1,12 +1,14 @@
 package com.gestionscolaire.repository;
 
 import com.gestionscolaire.entity.Evaluation;
+import com.gestionscolaire.entity.StatutInscription;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -28,4 +30,26 @@ public interface EvaluationRepository extends JpaRepository<Evaluation, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select e from Evaluation e where e.id = :id")
     Optional<Evaluation> verrouillerParId(@Param("id") Long id);
+
+    @Query("""
+            select ev.id, ev.libelle, ev.dateEvaluation, c.nom, m.nom,
+                   count(distinct i.id) - count(distinct n.id)
+            from Evaluation ev
+            join ev.enseignement en
+            join en.classe c
+            join en.matiere m
+            join Inscription i on i.classe = c and i.anneeScolaire.id = :anneeId
+            left join Note n on n.evaluation = ev and n.inscription = i
+            where c.anneeScolaire.id = :anneeId
+              and ev.semestre = :semestre
+              and ev.dateEvaluation <= :dateReference
+              and i.statut <> :statutExclu
+            group by ev.id, ev.libelle, ev.dateEvaluation, c.nom, m.nom
+            having count(distinct i.id) > count(distinct n.id)
+            order by ev.dateEvaluation desc, ev.id desc
+            """)
+    List<Object[]> trouverEvaluationsAvecNotesManquantes(@Param("anneeId") Long anneeId,
+                                                         @Param("semestre") int semestre,
+                                                         @Param("dateReference") LocalDate dateReference,
+                                                         @Param("statutExclu") StatutInscription statutExclu);
 }

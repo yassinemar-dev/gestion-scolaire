@@ -1,21 +1,27 @@
 package com.gestionscolaire.controller;
 
 import com.gestionscolaire.config.SecurityConfig;
+import com.gestionscolaire.dto.AlerteDashboardDto;
 import com.gestionscolaire.dto.BulletinDto;
+import com.gestionscolaire.dto.EffectifNiveauDto;
 import com.gestionscolaire.dto.InscriptionsPageDto;
+import com.gestionscolaire.dto.InscriptionRecenteDto;
 import com.gestionscolaire.dto.ListeBulletinsDto;
 import com.gestionscolaire.dto.ListeElevesDto;
 import com.gestionscolaire.dto.NotesPageDto;
 import com.gestionscolaire.dto.ResultatEnregistrementEleve;
 import com.gestionscolaire.dto.ResultatInscriptionDto;
 import com.gestionscolaire.dto.SelectionBulletinDto;
+import com.gestionscolaire.dto.TableauBordAdminDto;
 import com.gestionscolaire.dto.UtilisateurConnecteDto;
 import com.gestionscolaire.entity.Role;
+import com.gestionscolaire.entity.StatutInscription;
 import com.gestionscolaire.exception.AccesRefuseException;
 import com.gestionscolaire.exception.RegleMetierException;
 import com.gestionscolaire.service.BulletinPdfService;
 import com.gestionscolaire.service.BulletinService;
 import com.gestionscolaire.service.ComptePrincipal;
+import com.gestionscolaire.service.DashboardAdminService;
 import com.gestionscolaire.service.EleveService;
 import com.gestionscolaire.service.InscriptionService;
 import com.gestionscolaire.service.ProfilConnecteService;
@@ -38,6 +44,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -93,6 +100,8 @@ class WebEtSecuriteTest {
     private BulletinService bulletinService;
     @MockitoBean
     private BulletinPdfService bulletinPdfService;
+    @MockitoBean
+    private DashboardAdminService dashboardAdminService;
 
     private final ComptePrincipal admin = compte(10L, Role.ADMIN);
     private final ComptePrincipal enseignant = compte(2L, Role.ENSEIGNANT);
@@ -103,6 +112,33 @@ class WebEtSecuriteTest {
     void initialiser() {
         lenient().when(profilConnecteService.pour(any())).thenReturn(new UtilisateurConnecteDto(
                 "NC", "Nadia Chraibi", "Administratrice", "sarcelle"));
+        lenient().when(dashboardAdminService.charger()).thenReturn(tableauBordDto());
+    }
+
+    private TableauBordAdminDto tableauBordDto() {
+        return new TableauBordAdminDto(
+                "Vue d'ensemble de l'établissement · Semestre 1 2026-2027",
+                "2026-2027",
+                1248L, "1 248",
+                "+36 par rapport à 2025-2026", "hausse",
+                74L, "74", "Stable",
+                38L, "38", "6 niveaux",
+                41L, "41", "3,3 % des élèves",
+                List.of(
+                        new EffectifNiveauDto("1AC", 210L, "210", 93, false),
+                        new EffectifNiveauDto("3AC", 198L, "198", 88, true)),
+                List.of(
+                        new AlerteDashboardDto("attention", "À traiter",
+                                "12 notes manquantes en Physique-Chimie, 2AC-1"),
+                        new AlerteDashboardDto("danger", "Urgent", "3 dossiers sans parent associé"),
+                        new AlerteDashboardDto("neutre", "Info",
+                                "Clôture de la saisie des notes le 23 janvier")),
+                List.of(
+                        new InscriptionRecenteDto(5L, "El Amrani", "Salma", "R138204419", "3AC-2",
+                                "2026-2027", LocalDate.of(2026, 12, 14), StatutInscription.VALIDEE),
+                        new InscriptionRecenteDto(8L, "Lahlou", "Anas", "R131448902", "TC-3",
+                                "2026-2027", LocalDate.of(2026, 12, 11), StatutInscription.INCOMPLET))
+        );
     }
 
     private BulletinDto bulletinDto() {
@@ -174,9 +210,10 @@ class WebEtSecuriteTest {
     @ParameterizedTest
     @MethodSource("pagesParRole")
     void chaque_role_accede_a_son_espace_et_est_refuse_sur_les_autres(Role role, String urlAutorisee) throws Exception {
+        String vueAttendue = role == Role.ADMIN ? "admin/tableau-de-bord" : "attente/tableau-de-bord";
         mockMvc.perform(get(urlAutorisee).with(user(compte(21L, role))))
                 .andExpect(status().isOk())
-                .andExpect(view().name("attente/tableau-de-bord"))
+                .andExpect(view().name(vueAttendue))
                 .andExpect(model().attribute("role", role.name()));
 
         for (Arguments autre : pagesParRole().toList()) {
@@ -186,6 +223,52 @@ class WebEtSecuriteTest {
                         .andExpect(status().isForbidden());
             }
         }
+    }
+
+    @Test
+    void l_admin_consulte_le_tableau_de_bord_avec_indicateurs_alertes_et_liens() throws Exception {
+        mockMvc.perform(get("/admin").with(user(admin)))
+                .andExpect(status().isOk())
+                .andExpect(view().name("admin/tableau-de-bord"))
+                .andExpect(model().attributeExists("tableauBord"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Semestre 1 2026-2027")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("1 248")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("+36 par rapport à 2025-2026")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("3,3 % des élèves")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Effectifs par niveau")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("height:88%")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("graphique__barre--accentuee")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        "12 notes manquantes en Physique-Chimie, 2AC-1")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("3 dossiers sans parent associé")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        "Clôture de la saisie des notes le 23 janvier")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Dernières inscriptions")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Salma El Amrani")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Dossier incomplet")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/admin/eleves\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("+ Nouvelle inscription")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Tout voir")));
+    }
+
+    @Test
+    void le_tableau_de_bord_masque_la_comparaison_sans_effectif_precedent_et_les_listes_vides() throws Exception {
+        when(dashboardAdminService.charger()).thenReturn(new TableauBordAdminDto(
+                "Vue d'ensemble de l'établissement · Semestre 1 2026-2027",
+                "2026-2027", 0L, "0", null, null,
+                0L, "0", "Aucun enseignant",
+                0L, "0", "0 niveau",
+                0L, "0", "0,0 % des élèves",
+                List.of(), List.of(), List.of()));
+
+        mockMvc.perform(get("/admin").with(user(admin)))
+                .andExpect(status().isOk())
+                .andExpect(view().name("admin/tableau-de-bord"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Aucune alerte à signaler.")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Aucun effectif à afficher.")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Aucune inscription récente.")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("par rapport à"))));
     }
 
     static Stream<Arguments> accesInterdits() {

@@ -12,6 +12,9 @@ app:
     annee-scolaire: "2026-2027"
     semestre: 1
     cloture-saisie-notes: "2027-01-23"
+    # Valeur de démonstration uniquement : la base ne contient qu'une année scolaire.
+    # Sans cette propriété, la comparaison de l'effectif élèves est masquée.
+    effectif-2025-2026: 1212
 
 logging:
   level:
