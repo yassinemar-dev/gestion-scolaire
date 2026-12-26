@@ -6,19 +6,18 @@ Spring MVC, Thymeleaf, Spring Security, Spring Data JPA, Flyway et MySQL 8.
 Ce dépôt est développé étape par étape à partir des 10 maquettes du dossier
 `maquettes/`. Le plan et les décisions sont dans [`docs/plan.md`](docs/plan.md).
 
-## État actuel : étape 4 — schéma complet et données de démonstration
+## État actuel : étape 5 — liste des élèves
 
-- Projet Maven Spring Boot configuré pour Java 21.
-- Base MySQL 8 fournie par Docker Compose, profils `dev` et `test`.
-- Gabarit Thymeleaf commun et écran 01 relié à Spring Security (CSRF, rôles, déconnexion POST).
-- Schéma complet : 17 tables métier avec clés étrangères et contraintes
-  (voir [`docs/schema.md`](docs/schema.md) pour le diagramme Mermaid).
-- 4 comptes de démo actifs reliés à leurs profils ; les autres élèves, parents et
-  enseignants ont un compte inactif sans e-mail ni mot de passe.
-- Données de démonstration reproductibles créées uniquement en profil `dev` et
-  relançables sans duplication : 1 248 élèves, 74 enseignants, 38 classes, 9 matières.
-- Des pages d'attente minimales vérifient les redirections ; les tableaux de bord
-  définitifs arrivent aux étapes 10 à 12.
+- Projet Maven Spring Boot configuré pour Java 21, MySQL 8 fourni par Docker Compose.
+- Écran 01 relié à Spring Security (CSRF, rôles, déconnexion POST).
+- Schéma complet : 17 tables métier avec clés étrangères et contraintes, migrations V1 à V3
+  (voir [`docs/schema.md`](docs/schema.md)).
+- Données de démonstration reproductibles en profil `dev` : 1 248 élèves, 74 enseignants,
+  38 classes, 9 matières.
+- **Liste des élèves admin** sur `/admin/eleves` : recherche, filtres classe/statut
+  combinables, pagination par 10 côté base, export CSV UTF-8 protégé contre les formules.
+- Recherche globale de la barre du haut branchée sur cette liste.
+- « Ajouter un élève » et « Modifier » sont volontairement désactivés jusqu'à l'étape 6.
 - Bootstrap 5.3.9, CSS, JavaScript et police Inter servis localement (aucun CDN).
 
 ## Prérequis
@@ -135,6 +134,22 @@ ne sont jamais recréées si des élèves existent déjà. Pour les régénérer
   2AC-1, 3 dossiers sans parent, 3 évaluations incomplètes pour Karim, prochain devoir
   le mardi 15 décembre, emplois du temps du lundi.
 
+## Liste des élèves (étape 5)
+
+- URL : `http://localhost:8081/admin/eleves` (accès `ADMIN` uniquement ; les autres
+  rôles reçoivent un 403 et les anonymes sont redirigés vers `/login`).
+- Recherche sur nom, prénom ou code Massar ; filtres classe et statut cumulables ;
+  pagination de 10 lignes effectuée en base (`LIMIT`), sans requête N+1.
+- Ordre par identifiant croissant : les 10 élèves de la maquette 03 apparaissent en
+  premier, dans le même ordre.
+- Recherche globale de la topbar admin : elle soumet `/admin/eleves?q=...`.
+- Export : `GET /admin/eleves/export` avec les mêmes filtres, sur tous les résultats
+  filtrés (pas seulement la page courante). Le CSV est en UTF-8 avec BOM, séparé par
+  des points-virgules, et les cellules commençant par `=`, `+`, `-`, `@`, tabulation
+  ou retour chariot sont préfixées par une apostrophe.
+- « Ajouter un élève » et « Modifier » sont affichés désactivés : ils seront activés
+  à l'étape 6.
+
 ## Base de données
 
 - Image : `mysql:8.4` (service `db` dans `compose.yaml`).
@@ -189,14 +204,18 @@ gestion-scolaire/
 │   │   └── DonneesDemoInitializer.java     # données de démo reproductibles
 │   ├── controller/
 │   │   ├── ConnexionController.java        # / et /login
-│   │   └── TableauDeBordController.java    # pages d'attente par rôle
-│   ├── dto/UtilisateurConnecteDto.java
+│   │   ├── TableauDeBordController.java    # pages d'attente par rôle
+│   │   └── EleveController.java            # /admin/eleves et export CSV
+│   ├── dto/                                 # DTOs liste, filtres, pagination, profil
 │   ├── entity/                             # 16 entités JPA + enums métier
+│   ├── mapper/EleveMapper.java             # MapStruct vers EleveListeDto
 │   ├── repository/                         # 16 repositories Spring Data
 │   └── service/
 │       ├── ComptePrincipal.java
 │       ├── UtilisateurDetailsService.java
-│       └── ProfilConnecteService.java
+│       ├── ProfilConnecteService.java
+│       ├── EleveService.java                # recherche, filtres, pagination
+│       └── CsvElevesService.java            # export CSV sécurisé
 ├── src/main/resources/
 │   ├── application.yml                     # configuration commune
 │   ├── application-dev.yml                 # profil dev
@@ -213,7 +232,8 @@ gestion-scolaire/
 │   └── templates/
 │       ├── fragments/gabarit.html          # head, sidebar, topbar, badges, avatars
 │       ├── auth/connexion.html             # écran 01
-│       └── attente/tableau-de-bord.html    # pages d'attente étape 3
+│       ├── admin/eleves/liste.html         # écran 03
+│       └── attente/tableau-de-bord.html    # pages d'attente par rôle
 ├── .env.example                            # modèle de configuration locale
 ├── .gitignore
 └── pom.xml

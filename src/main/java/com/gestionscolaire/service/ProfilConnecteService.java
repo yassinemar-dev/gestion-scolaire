@@ -14,7 +14,7 @@ public class ProfilConnecteService {
         String nomComplet = compte.getPrenom() + " " + compte.getNom();
 
         String libelleRole = switch (compte.getRole()) {
-            case ADMIN -> "Administrateur";
+            case ADMIN -> "Administratrice";
             case ENSEIGNANT -> "Enseignant";
             case ELEVE -> "Élève";
             case PARENT -> "Parent";
