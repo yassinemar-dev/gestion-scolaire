@@ -48,23 +48,27 @@
             <h2 id="titre-connexion" class="connexion__titre-formulaire">Connexion</h2>
             <p class="connexion__sous-titre">Utilisez votre compte de l’établissement.</p>
 
-            <form id="formulaire-connexion" action="#" method="post" novalidate>
+            <div class="alerte-connexion" role="alert" th:if="${param.error}">
+                E-mail ou mot de passe incorrect.
+            </div>
+
+            <form id="formulaire-connexion" th:action="@{/login}" method="post">
                 <div class="groupe-champ">
                     <label for="email" class="etiquette-champ">Adresse e-mail</label>
                     <input type="email" id="email" name="email" class="champ"
                            th:value="${emailDemo}" value="n.chraibi@ibnkhaldoun.ma"
-                           autocomplete="username" spellcheck="false">
+                           autocomplete="username" spellcheck="false" required>
                 </div>
 
                 <div class="groupe-champ">
                     <label for="mot-de-passe" class="etiquette-champ">Mot de passe</label>
                     <input type="password" id="mot-de-passe" name="password" class="champ"
-                           autocomplete="current-password">
+                           autocomplete="current-password" required>
                 </div>
 
                 <div class="groupe-champ" th:if="${modeDemo}">
                     <label for="profil-demo" class="etiquette-champ">Profil (démonstration)</label>
-                    <select id="profil-demo" name="profilDemo" class="champ champ--select">
+                    <select id="profil-demo" class="champ champ--select">
                         <option value="ADMIN" data-email="n.chraibi@ibnkhaldoun.ma" selected>Administrateur</option>
                         <option value="ENSEIGNANT" data-email="k.alaoui@ibnkhaldoun.ma">Enseignant</option>
                         <option value="ELEVE" data-email="l.benali@ibnkhaldoun.ma">Élève</option>
@@ -72,7 +76,7 @@
                     </select>
                 </div>
 
-                <button type="button" class="bouton-principal">Se connecter</button>
+                <button type="submit" class="bouton-principal">Se connecter</button>
             </form>
 
             <p class="connexion__aide">Mot de passe oublié ? Contactez le secrétariat.</p>

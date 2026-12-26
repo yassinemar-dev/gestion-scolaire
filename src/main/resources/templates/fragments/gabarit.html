@@ -97,7 +97,9 @@
 
     <div class="sidebar__pied">
         <p class="sidebar__annee">Année 2026-2027 · Semestre 1</p>
-        <a class="sidebar__deconnexion" th:href="@{/deconnexion}">Se déconnecter</a>
+        <form class="sidebar__deconnexion-form" th:action="@{/deconnexion}" method="post">
+            <button type="submit" class="sidebar__deconnexion">Se déconnecter</button>
+        </form>
     </div>
 </aside>
 

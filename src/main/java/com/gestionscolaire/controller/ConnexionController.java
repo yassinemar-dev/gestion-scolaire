@@ -1,14 +1,12 @@
 package com.gestionscolaire.controller;
 
+import com.gestionscolaire.service.ComptePrincipal;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
-/**
- * Affiche l'écran de connexion statique (étape 2).
- * L'authentification sera branchée à l'étape 3.
- */
 @Controller
 public class ConnexionController {
 
@@ -21,7 +19,10 @@ public class ConnexionController {
     }
 
     @GetMapping("/")
-    public String accueil() {
+    public String accueil(Authentication authentification) {
+        if (authentification != null && authentification.getPrincipal() instanceof ComptePrincipal compte) {
+            return "redirect:" + compte.getRole().getAccueil();
+        }
         return "redirect:/login";
     }
 
