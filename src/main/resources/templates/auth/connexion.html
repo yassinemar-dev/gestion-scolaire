@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/gabarit :: head('Connexion')}"></head>
+<body class="page-connexion">
+
+<main class="connexion">
+    <section class="connexion__presentation" aria-label="Présentation du service">
+        <div class="connexion__marque">
+            <span class="logo-ik" aria-hidden="true">IK</span>
+            <div class="connexion__marque-texte">
+                <span class="connexion__lycee">Lycée Ibn Khaldoun</span>
+                <span class="connexion__ville">Rabat</span>
+            </div>
+        </div>
+
+        <div class="connexion__hero">
+            <h1 class="connexion__titre">Le suivi scolaire, simple et sécurisé.</h1>
+            <p class="connexion__texte">
+                Notes, absences, inscriptions et bulletins au même endroit pour l’administration,
+                les enseignants, les élèves et les parents.
+            </p>
+        </div>
+
+        <ul class="connexion__atouts">
+            <li>
+                <svg class="connexion__check" viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M2.5 8.5 6.2 12 13.5 4.2"/>
+                </svg>
+                <span>Accès adapté à chaque profil</span>
+            </li>
+            <li>
+                <svg class="connexion__check" viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M2.5 8.5 6.2 12 13.5 4.2"/>
+                </svg>
+                <span>Bulletins consultables en ligne</span>
+            </li>
+            <li>
+                <svg class="connexion__check" viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M2.5 8.5 6.2 12 13.5 4.2"/>
+                </svg>
+                <span>Données protégées</span>
+            </li>
+        </ul>
+    </section>
+
+    <section class="connexion__panneau" aria-labelledby="titre-connexion">
+        <div class="connexion__formulaire">
+            <h2 id="titre-connexion" class="connexion__titre-formulaire">Connexion</h2>
+            <p class="connexion__sous-titre">Utilisez votre compte de l’établissement.</p>
+
+            <form id="formulaire-connexion" action="#" method="post" novalidate>
+                <div class="groupe-champ">
+                    <label for="email" class="etiquette-champ">Adresse e-mail</label>
+                    <input type="email" id="email" name="email" class="champ"
+                           th:value="${emailDemo}" value="n.chraibi@ibnkhaldoun.ma"
+                           autocomplete="username" spellcheck="false">
+                </div>
+
+                <div class="groupe-champ">
+                    <label for="mot-de-passe" class="etiquette-champ">Mot de passe</label>
+                    <input type="password" id="mot-de-passe" name="password" class="champ"
+                           autocomplete="current-password">
+                </div>
+
+                <div class="groupe-champ" th:if="${modeDemo}">
+                    <label for="profil-demo" class="etiquette-champ">Profil (démonstration)</label>
+                    <select id="profil-demo" name="profilDemo" class="champ champ--select">
+                        <option value="ADMIN" data-email="n.chraibi@ibnkhaldoun.ma" selected>Administrateur</option>
+                        <option value="ENSEIGNANT" data-email="k.alaoui@ibnkhaldoun.ma">Enseignant</option>
+                        <option value="ELEVE" data-email="l.benali@ibnkhaldoun.ma">Élève</option>
+                        <option value="PARENT" data-email="k.benali@ibnkhaldoun.ma">Parent</option>
+                    </select>
+                </div>
+
+                <button type="button" class="bouton-principal">Se connecter</button>
+            </form>
+
+            <p class="connexion__aide">Mot de passe oublié ? Contactez le secrétariat.</p>
+        </div>
+    </section>
+</main>
+
+</body>
+</html>
