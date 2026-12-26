@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<article th:fragment="bulletin(bulletin)" class="bulletin">
+    <header class="bulletin__entete">
+        <div class="bulletin__etablissement">
+            <span class="logo-ik bulletin__logo" aria-hidden="true">IK</span>
+            <div class="bulletin__etablissement-texte">
+                <p class="bulletin__lycee">Lycée Ibn Khaldoun</p>
+                <p class="bulletin__academie">Académie de Rabat-Salé-Kénitra · Direction provinciale de Rabat</p>
+            </div>
+        </div>
+        <div class="bulletin__titre-zone">
+            <h2 class="bulletin__titre">Bulletin de notes</h2>
+            <p class="bulletin__semestre" th:text="${bulletin.semestreLibelle}">Semestre 1</p>
+        </div>
+    </header>
+
+    <div class="bulletin__filet" aria-hidden="true"></div>
+
+    <div class="bulletin__identite">
+        <div class="bulletin__info">
+            <span class="bulletin__info-label">Élève</span>
+            <span class="bulletin__info-valeur"
+                  th:text="${bulletin.prenom + ' ' + #strings.toUpperCase(bulletin.nom)}">Lina BENALI</span>
+        </div>
+        <div class="bulletin__info">
+            <span class="bulletin__info-label">Code Massar</span>
+            <span class="bulletin__info-valeur" th:text="${bulletin.codeMassar}">R132056718</span>
+        </div>
+        <div class="bulletin__info">
+            <span class="bulletin__info-label">Classe</span>
+            <span class="bulletin__info-valeur" th:text="${bulletin.classeEffectif}">3AC-2 (32 élèves)</span>
+        </div>
+        <div class="bulletin__info">
+            <span class="bulletin__info-label">Année scolaire</span>
+            <span class="bulletin__info-valeur" th:text="${bulletin.anneeLibelle}">2026-2027</span>
+        </div>
+    </div>
+
+    <table class="bulletin__table">
+        <colgroup>
+            <col class="bulletin__col-matiere">
+            <col class="bulletin__col-coef">
+            <col class="bulletin__col-note">
+            <col class="bulletin__col-moyenne">
+            <col class="bulletin__col-minmax">
+            <col class="bulletin__col-appreciation">
+        </colgroup>
+        <thead>
+        <tr>
+            <th scope="col">Matière</th>
+            <th scope="col">Coef.</th>
+            <th scope="col">Note</th>
+            <th scope="col">Moy. classe</th>
+            <th scope="col">Min – Max</th>
+            <th scope="col">Appréciation</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:if="${#lists.isEmpty(bulletin.matieres)}">
+            <td colspan="6" class="bulletin__table-vide">Aucune matière pour cette classe.</td>
+        </tr>
+        <tr th:each="matiere : ${bulletin.matieres}">
+            <td class="bulletin__matiere">
+                <span th:text="${matiere.matiere}">Mathématiques</span>
+                <span class="bulletin__mention-provisoire" th:if="${matiere.provisoire}">Moyenne provisoire</span>
+            </td>
+            <td th:text="${matiere.coefficient}">7</td>
+            <td class="bulletin__note" th:text="${matiere.note}">16</td>
+            <td th:text="${matiere.moyenneClasse}">12,4</td>
+            <td th:text="${matiere.minMax}">8,25 – 17,75</td>
+            <td th:text="${matiere.appreciation}">Excellent travail.</td>
+        </tr>
+        </tbody>
+    </table>
+
+    <div class="bulletin__synthese">
+        <div class="bulletin__synthese-item bulletin__synthese-moyenne">
+            <span class="bulletin__synthese-label">Moyenne générale</span>
+            <p class="bulletin__moyenne-ligne">
+                <strong th:text="${bulletin.moyenneGenerale}">14,31</strong><span
+                    th:if="${bulletin.avecMoyenne}"> / 20</span>
+            </p>
+            <span class="bulletin__provisoire" th:if="${bulletin.provisoire}">Moyenne provisoire</span>
+        </div>
+        <div class="bulletin__synthese-item">
+            <span class="bulletin__synthese-label">Rang</span>
+            <p class="bulletin__synthese-valeur" th:text="${bulletin.rang}">4e / 32</p>
+        </div>
+        <div class="bulletin__synthese-item bulletin__synthese-absences">
+            <span class="bulletin__synthese-label">Absences</span>
+            <p class="bulletin__synthese-valeur" th:text="${bulletin.absences}">2 demi-journées</p>
+        </div>
+        <div class="bulletin__synthese-item bulletin__synthese-decision">
+            <span class="bulletin__synthese-label">Décision du conseil</span>
+            <th:block th:if="${bulletin.decision != null}">
+                <span th:replace="~{fragments/gabarit :: badge(${bulletin.typeBadgeDecision}, ${bulletin.decision})}"></span>
+            </th:block>
+            <p class="bulletin__synthese-valeur" th:if="${bulletin.decision == null}">–</p>
+        </div>
+    </div>
+
+    <footer class="bulletin__signatures">
+        <div class="bulletin__signature">Le professeur principal</div>
+        <div class="bulletin__signature">Le directeur</div>
+        <div class="bulletin__signature">Le parent ou le tuteur</div>
+    </footer>
+</article>
+
+</body>
+</html>

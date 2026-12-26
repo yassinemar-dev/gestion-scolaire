@@ -1668,3 +1668,382 @@ select {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
+
+/* ==========================================================================
+   Bulletins (écran 10) et sélection
+   ========================================================================== */
+.actions-bulletin {
+    gap: 14px;
+}
+
+.actions-bulletin .bouton-admin {
+    height: 38px;
+    font-size: 13.5px;
+}
+
+.carte-bulletin {
+    padding: 38px 40px 40px;
+    overflow: hidden;
+    background: #FFFFFF;
+    border: 1px solid #E4EAEF;
+    border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(16, 43, 62, 0.04);
+}
+
+.bulletin__entete {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    min-height: 56px;
+}
+
+.bulletin__etablissement {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    min-width: 0;
+}
+
+.bulletin__logo {
+    width: 56px;
+    height: 56px;
+    border-radius: 11px;
+    font-size: 26px;
+    letter-spacing: -1px;
+}
+
+.bulletin__etablissement-texte {
+    min-width: 0;
+}
+
+.bulletin__lycee {
+    margin: 0;
+    color: #16232E;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.2px;
+}
+
+.bulletin__academie {
+    margin: 4px 0 0;
+    color: #667481;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.35;
+}
+
+.bulletin__titre-zone {
+    flex: 0 0 auto;
+    padding-top: 2px;
+    text-align: right;
+}
+
+.bulletin__titre {
+    margin: 0;
+    color: #16232E;
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.25px;
+}
+
+.bulletin__semestre {
+    margin: 4px 0 0;
+    color: #2B3D4B;
+    font-size: 14.5px;
+    font-weight: 400;
+    line-height: 1.35;
+}
+
+.bulletin__filet {
+    height: 1px;
+    margin: 17px 0 17px;
+    border-top: 1px solid #1E232C;
+    border-bottom: 1px solid #1E232C;
+}
+
+.bulletin__identite {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    overflow: hidden;
+    background: #F7FAFB;
+    border: 1px solid #E1E5E7;
+    border-radius: 2px;
+}
+
+.bulletin__info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 13px 18px 15px;
+}
+
+.bulletin__info-label {
+    color: #6B7885;
+    font-size: 12.5px;
+    font-weight: 400;
+    line-height: 1.2;
+}
+
+.bulletin__info-valeur {
+    margin-top: 6px;
+    overflow: hidden;
+    color: #1D2C38;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bulletin__table {
+    width: 100%;
+    margin-top: 16px;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.bulletin__col-matiere {
+    width: 33.7%;
+}
+
+.bulletin__col-coef {
+    width: 7.6%;
+}
+
+.bulletin__col-note {
+    width: 7.2%;
+}
+
+.bulletin__col-moyenne {
+    width: 13%;
+}
+
+.bulletin__col-minmax {
+    width: 11.5%;
+}
+
+.bulletin__col-appreciation {
+    width: 27%;
+}
+
+.bulletin__table thead th {
+    padding: 10px 13px;
+    color: #667481;
+    background: #F7F9FB;
+    border-top: 1px solid #E5E9EC;
+    border-bottom: 1px solid #E5E9EC;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.35;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.bulletin__table tbody td {
+    padding: 10.5px 13px;
+    color: #1D2C38;
+    border-bottom: 1px solid #EEF2F5;
+    font-size: 14.5px;
+    font-weight: 400;
+    line-height: 1.3;
+    vertical-align: middle;
+}
+
+.bulletin__table tbody tr:last-child td {
+    border-bottom: 1px solid #E8EDF1;
+}
+
+.bulletin__table .bulletin__note {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.bulletin__table td:last-child {
+    color: #344451;
+}
+
+.bulletin__mention-provisoire {
+    display: block;
+    margin-top: 3px;
+    color: #A8690A;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: normal;
+}
+
+.bulletin__table-vide {
+    padding: 38px 16px !important;
+    color: #7A8793 !important;
+    text-align: center;
+}
+
+.bulletin__synthese {
+    display: grid;
+    grid-template-columns: 21.4% 15.6% 31.6% 31.4%;
+    margin-top: 16px;
+    overflow: hidden;
+    border: 1px solid #E1E5E7;
+    border-radius: 6px;
+}
+
+.bulletin__synthese-item {
+    min-width: 0;
+    padding: 13px 18px 14px;
+    border-right: 1px solid #E4E9EC;
+}
+
+.bulletin__synthese-item:last-child {
+    border-right: 0;
+}
+
+.bulletin__synthese-label {
+    display: block;
+    color: #6B7885;
+    font-size: 12.5px;
+    font-weight: 400;
+    line-height: 1.2;
+}
+
+.bulletin__synthese-valeur {
+    margin: 8px 0 0;
+    color: #16232E;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.bulletin__moyenne-ligne {
+    margin: 6px 0 0;
+    color: #16232E;
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.bulletin__moyenne-ligne strong {
+    font-weight: 700;
+}
+
+.bulletin__moyenne-ligne span {
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.bulletin__provisoire {
+    display: inline-block;
+    margin-top: 4px;
+    color: #A8690A;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.bulletin__synthese-decision .badge-statut {
+    margin-top: 6px;
+    font-size: 12.5px;
+}
+
+.bulletin__signatures {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+    margin-top: 68px;
+}
+
+.bulletin__signature {
+    padding-top: 9px;
+    color: #6B7885;
+    border-top: 1px solid #C6CDD4;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.35;
+}
+
+/* Sélection d'un bulletin (admin et parent) */
+.filtres-bulletins {
+    padding: 20px 20px 22px;
+}
+
+.bouton-recherche-bulletin {
+    height: 42px;
+    padding: 0 18px;
+    font-size: 14px;
+}
+
+.tableau-bulletins {
+    min-width: 760px;
+}
+
+.col-bulletin-eleve {
+    width: 43%;
+}
+
+.col-bulletin-classe {
+    width: 15%;
+}
+
+.col-bulletin-code {
+    width: 20%;
+}
+
+.col-bulletin-action {
+    width: 22%;
+}
+
+.tableau-bulletins--parents .col-bulletin-eleve {
+    width: 46%;
+}
+
+.tableau-bulletins--parents .col-bulletin-action {
+    width: 26%;
+}
+
+@media (max-width: 1180px) {
+    .carte-bulletin {
+        padding: 30px 28px 32px;
+    }
+
+    .bulletin__synthese {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .bulletin__synthese-item:nth-child(2) {
+        border-right: 0;
+    }
+
+    .bulletin__synthese-item:nth-child(-n+2) {
+        border-bottom: 1px solid #E4E9EC;
+    }
+}
+
+@media (max-width: 900px) {
+    .bulletin__entete {
+        flex-direction: column;
+    }
+
+    .bulletin__titre-zone {
+        text-align: left;
+    }
+
+    .bulletin__identite {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .bulletin__table {
+        min-width: 760px;
+    }
+
+    .carte-bulletin {
+        overflow-x: auto;
+    }
+
+    .bulletin__signatures {
+        grid-template-columns: 1fr;
+        gap: 28px;
+        margin-top: 42px;
+    }
+}

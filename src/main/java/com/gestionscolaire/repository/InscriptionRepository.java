@@ -84,6 +84,29 @@ public interface InscriptionRepository extends JpaRepository<Inscription, Long> 
             join fetch i.eleve e
             join fetch i.classe c
             join fetch i.anneeScolaire a
+            where i.eleve.id = :eleveId
+              and i.anneeScolaire.id = :anneeId
+            """)
+    Optional<Inscription> trouverPourBulletin(@Param("eleveId") Long eleveId, @Param("anneeId") Long anneeId);
+
+    @Query("""
+            select i from Inscription i
+            join fetch i.eleve e
+            join fetch i.classe c
+            where i.anneeScolaire.id = :anneeId
+              and e.id in (
+                  select e2.id from Parent p join p.eleves e2 where p.id = :parentId
+              )
+            order by e.prenom asc, e.nom asc, e.id asc
+            """)
+    List<Inscription> trouverEnfantsPourBulletins(@Param("parentId") Long parentId,
+                                                  @Param("anneeId") Long anneeId);
+
+    @Query("""
+            select i from Inscription i
+            join fetch i.eleve e
+            join fetch i.classe c
+            join fetch i.anneeScolaire a
             order by i.dateInscription desc, i.id asc
             """)
     List<Inscription> rechercherRecentes(Pageable pageable);

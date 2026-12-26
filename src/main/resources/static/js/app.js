@@ -168,3 +168,9 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 });
+
+window.addEventListener('load', function () {
+    if (document.body && document.body.hasAttribute('data-impression-bulletin')) {
+        window.print();
+    }
+});

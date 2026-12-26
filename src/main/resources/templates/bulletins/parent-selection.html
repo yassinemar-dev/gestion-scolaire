@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/gabarit :: head(${titre})}"></head>
+<body class="app-body">
+
+<aside th:replace="~{fragments/gabarit :: sidebar(${role}, ${active})}"></aside>
+
+<div class="app-contenu">
+    <header th:replace="~{fragments/gabarit :: topbar(${role}, ${filAriane}, ${recherche}, ${utilisateur})}"></header>
+
+    <main class="app-page">
+        <div class="entete-page">
+            <div>
+                <h1 class="titre-page">Bulletins</h1>
+                <p class="sous-titre-page">Sélectionnez un enfant pour consulter son bulletin scolaire.</p>
+            </div>
+        </div>
+
+        <section class="carte-liste" aria-label="Bulletins de mes enfants">
+            <div class="tableau-eleves__conteneur">
+                <table class="tableau-eleves tableau-bulletins tableau-bulletins--parents">
+                    <colgroup>
+                        <col class="col-bulletin-eleve">
+                        <col class="col-bulletin-classe">
+                        <col class="col-bulletin-code">
+                        <col class="col-bulletin-action">
+                    </colgroup>
+                    <thead>
+                    <tr>
+                        <th scope="col">Enfant</th>
+                        <th scope="col">Classe</th>
+                        <th scope="col">Code Massar</th>
+                        <th scope="col"><span class="visually-hidden">Action</span></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(enfants)}">
+                        <td colspan="4" class="tableau-eleves__vide">Aucun enfant rattaché à votre compte.</td>
+                    </tr>
+                    <tr th:each="enfant : ${enfants}">
+                        <td>
+                            <div class="cellule-eleve">
+                                <span th:replace="~{fragments/gabarit :: avatar(${enfant.initiales}, ${enfant.couleurAvatar})}"></span>
+                                <span class="cellule-eleve__texte">
+                                    <span class="cellule-eleve__nom" th:text="${enfant.prenom + ' ' + enfant.nom}">Lina Benali</span>
+                                </span>
+                            </div>
+                        </td>
+                        <td th:text="${enfant.classeNom}">3AC-2</td>
+                        <td th:text="${enfant.codeMassar}">R132056718</td>
+                        <td class="cellule-action">
+                            <a class="action-liste" th:href="@{/parent/bulletins/{id}(id=${enfant.eleveId})}">Voir le bulletin</a>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
+
+</body>
+</html>
