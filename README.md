@@ -6,17 +6,17 @@ Spring MVC, Thymeleaf, Spring Security, Spring Data JPA, Flyway et MySQL 8.
 Ce dépôt est développé étape par étape à partir des 10 maquettes du dossier
 `maquettes/`. Le plan et les décisions sont dans [`docs/plan.md`](docs/plan.md).
 
-## État actuel : étape 3 — comptes, rôles et authentification
+## État actuel : étape 4 — schéma complet et données de démonstration
 
 - Projet Maven Spring Boot configuré pour Java 21.
 - Base MySQL 8 fournie par Docker Compose, profils `dev` et `test`.
-- Gabarit Thymeleaf commun dans `fragments/gabarit.html` : head, sidebar, topbar,
-  badges de statut et avatars à initiales.
-- Écran 01 « Connexion » relié à Spring Security, avec CSRF actif et déconnexion en POST.
-- Table `utilisateur` créée par la migration Flyway `V1__creation_utilisateur.sql`.
-- 4 comptes de démonstration créés uniquement en profil `dev`, mots de passe hachés
-  avec BCrypt à partir de `DEMO_PASSWORD` (`.env`).
-- Autorisation par URL : `/admin`, `/enseignant`, `/eleve`, `/parent`.
+- Gabarit Thymeleaf commun et écran 01 relié à Spring Security (CSRF, rôles, déconnexion POST).
+- Schéma complet : 17 tables métier avec clés étrangères et contraintes
+  (voir [`docs/schema.md`](docs/schema.md) pour le diagramme Mermaid).
+- 4 comptes de démo actifs reliés à leurs profils ; les autres élèves, parents et
+  enseignants ont un compte inactif sans e-mail ni mot de passe.
+- Données de démonstration reproductibles créées uniquement en profil `dev` et
+  relançables sans duplication : 1 248 élèves, 74 enseignants, 38 classes, 9 matières.
 - Des pages d'attente minimales vérifient les redirections ; les tableaux de bord
   définitifs arrivent aux étapes 10 à 12.
 - Bootstrap 5.3.9, CSS, JavaScript et police Inter servis localement (aucun CDN).
@@ -106,6 +106,35 @@ Le mot de passe commun est la valeur de `DEMO_PASSWORD` dans le fichier `.env`
 table `utilisateur` est vide. Après un changement de `DEMO_PASSWORD`, repartir d'une
 base vide (`docker compose down -v`) pour régénérer les comptes.
 
+## Données de démonstration (profil `dev`)
+
+Générées au premier démarrage avec une graine fixe, elles sont insérées par lots et
+ne sont jamais recréées si des élèves existent déjà. Pour les régénérer :
+`docker compose down -v`, puis relancer l'application.
+
+| Donnée | Valeur |
+|---|---|
+| Élèves | 1 248 |
+| Enseignants | 74 |
+| Classes | 38 (6 niveaux) |
+| Effectifs par niveau | 1AC 210, 2AC 225, 3AC 198, TC 205, 1BAC 214, 2BAC 196 |
+| 3AC-2 | 32 élèves |
+| Matières / enseignements | 9 / 342 |
+| Évaluations / notes | 685 / 22 395 |
+| Absences au 14/12/2026 | 41 demi-journées |
+| Séances | 684 |
+| Appréciations / décisions | 11 232 / 1 248 |
+| Comptes | 4 actifs, 2 563 inactifs (e-mail et mot de passe NULL) |
+
+- Comptes actifs reliés : Karim Alaoui → enseignant 1, Lina Benali → élève 1,
+  Khalid Benali → parent 1 (père de Lina et Adam), Nadia Chraibi → administratrice.
+- Les 10 premiers élèves correspondent à la maquette 03 (noms, classes, codes Massar,
+  parents, statuts). Adam Benali est en `1AC-1`.
+- Bulletin de Lina : `443,50 / 31 = 14,31`, rang **4e / 32** en 3AC-2.
+- Les données préparent les écrans suivants : 12 notes manquantes en Physique-Chimie
+  2AC-1, 3 dossiers sans parent, 3 évaluations incomplètes pour Karim, prochain devoir
+  le mardi 15 décembre, emplois du temps du lundi.
+
 ## Base de données
 
 - Image : `mysql:8.4` (service `db` dans `compose.yaml`).
@@ -113,6 +142,8 @@ base vide (`docker compose down -v`) pour régénérer les comptes.
 - Migrations Flyway dans `src/main/resources/db/migration` :
   - `V1__creation_utilisateur.sql` : table `utilisateur` (e-mail et mot de passe NULL
     autorisés pour les comptes inactifs, e-mail unique, rôle, champ `actif`).
+  - `V2__schema_complet.sql` : les 16 autres tables, clés étrangères et contraintes.
+- Schéma détaillé : [`docs/schema.md`](docs/schema.md).
 - Accès rapide au client MySQL du conteneur :
 
   ```bash
@@ -123,7 +154,7 @@ base vide (`docker compose down -v`) pour régénérer les comptes.
 
 | Profil | Usage | Particularités |
 |---|---|---|
-| `dev` | Développement local (défaut) | Cache Thymeleaf désactivé, logs `DEBUG`, comptes de démo créés, date de démo `14/12/2026`, année `2026-2027`, semestre 1 |
+| `dev` | Développement local (défaut) | Cache Thymeleaf désactivé, logs `DEBUG`, comptes et données de démo créés, date de démo `14/12/2026`, année `2026-2027`, semestre 1 |
 | `test` | Réservé à la future phase de tests | Cache activé, logs réduits, données de démo désactivées |
 
 Pour changer de profil : `SPRING_PROFILES_ACTIVE=test mvn spring-boot:run`.
@@ -147,20 +178,19 @@ Pour changer de profil : `SPRING_PROFILES_ACTIVE=test mvn spring-boot:run`.
 gestion-scolaire/
 ├── compose.yaml              # MySQL 8
 ├── maquettes/                # 10 maquettes de référence
-├── docs/                     # plan et documentation
+├── docs/                     # plan et schéma de la base
 ├── src/main/java/com/gestionscolaire/
 │   ├── GestionScolaireApplication.java
 │   ├── config/
 │   │   ├── SecurityConfig.java             # URL, login, logout, BCrypt
-│   │   └── ComptesDemoInitializer.java     # 4 comptes de démo (profil dev)
+│   │   ├── ComptesDemoInitializer.java     # 4 comptes de démo (profil dev)
+│   │   └── DonneesDemoInitializer.java     # données de démo reproductibles
 │   ├── controller/
 │   │   ├── ConnexionController.java        # / et /login
 │   │   └── TableauDeBordController.java    # pages d'attente par rôle
 │   ├── dto/UtilisateurConnecteDto.java
-│   ├── entity/
-│   │   ├── Role.java
-│   │   └── Utilisateur.java
-│   ├── repository/UtilisateurRepository.java
+│   ├── entity/                             # 16 entités JPA + enums métier
+│   ├── repository/                         # 16 repositories Spring Data
 │   └── service/
 │       ├── ComptePrincipal.java
 │       ├── UtilisateurDetailsService.java
@@ -169,7 +199,9 @@ gestion-scolaire/
 │   ├── application.yml                     # configuration commune
 │   ├── application-dev.yml                 # profil dev
 │   ├── application-test.yml                # profil test
-│   ├── db/migration/V1__creation_utilisateur.sql
+│   ├── db/migration/
+│   │   ├── V1__creation_utilisateur.sql
+│   │   └── V2__schema_complet.sql
 │   ├── static/
 │   │   ├── css/app.css                     # styles et gabarit
 │   │   ├── js/app.js                       # préremplissage e-mail (démo)

@@ -8,9 +8,10 @@ app:
   demo:
     enabled: true
     mot-de-passe: ${DEMO_PASSWORD:}
-    date: 2026-12-14
-    annee-scolaire: 2026-2027
+    date: "2026-12-14"
+    annee-scolaire: "2026-2027"
     semestre: 1
+    cloture-saisie-notes: "2027-01-23"
 
 logging:
   level:
