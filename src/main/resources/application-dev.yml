@@ -1,0 +1,17 @@
+spring:
+  thymeleaf:
+    cache: false
+  jpa:
+    show-sql: false
+
+app:
+  demo:
+    enabled: true
+    date: 2026-12-14
+    annee-scolaire: 2026-2027
+    semestre: 1
+
+logging:
+  level:
+    com.gestionscolaire: DEBUG
+    org.flywaydb: INFO
