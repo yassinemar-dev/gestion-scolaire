@@ -6,7 +6,7 @@ Spring MVC, Thymeleaf, Spring Security, Spring Data JPA, Flyway et MySQL 8.
 Ce dépôt est développé étape par étape à partir des 10 maquettes du dossier
 `maquettes/`. Le plan et les décisions sont dans [`docs/plan.md`](docs/plan.md).
 
-## État actuel : étape 9 — bulletins scolaires
+## État actuel : étape 10 — tableau de bord administrateur
 
 - Projet Maven Spring Boot configuré pour Java 21, MySQL 8 fourni par Docker Compose.
 - Écran 01 relié à Spring Security (CSRF, rôles, déconnexion POST).
@@ -24,6 +24,9 @@ Ce dépôt est développé étape par étape à partir des 10 maquettes du dossi
   du conseil, accès par rôle contrôlé sur la page, le PDF et l’impression.
 - Export PDF A4 sur une page avec openhtmltopdf et police Inter embarquée ; page
   d’impression dédiée sans menu ni barre du haut.
+- **Tableau de bord administrateur** (écran 02) : indicateurs, effectifs par niveau,
+  alertes et 4 dernières inscriptions calculés depuis la base, graphique HTML/CSS sans
+  CDN, 7 requêtes SQL constantes.
 - Bootstrap 5.3.9, CSS, JavaScript et police Inter servis localement (aucun CDN).
 
 ## Prérequis
@@ -253,6 +256,36 @@ ne sont jamais recréées si des élèves existent déjà. Pour les régénérer
 - La barre du haut affiche « Enseignant · Maths » pour Karim Alaoui (matière déduite de
   ses enseignements, « Mathématiques » abrégé en « Maths »).
 
+## Tableau de bord administrateur (étape 10)
+
+- URL : `/admin`, réservée au rôle `ADMIN`.
+- Indicateurs calculés à partir de la base : élèves inscrits (`1 248`), enseignants (`74`),
+  classes (`38`) et nombre de niveaux (`6`), absences à la date de démo (`41`, soit
+  `3,3 % des élèves`).
+- Effectifs par niveau (`1AC 210`, `2AC 225`, `3AC 198`, `TC 205`, `1BAC 214`, `2BAC 196`)
+  affichés dans un graphique en barres HTML/CSS sans JavaScript ni CDN ; le niveau `3AC`
+  est mis en évidence en orange comme sur la maquette.
+- Alertes calculées depuis la base :
+  - évaluation la plus récente (antérieure ou égale à la date de démo, semestre actif)
+    ayant des notes manquantes hors `TRANSFERE` : « 12 notes manquantes en Physique-Chimie,
+    2AC-1 » ;
+  - inscriptions actives sans parent associé : « 3 dossiers sans parent associé » ;
+  - clôture de la saisie lue dans `app.demo.cloture-saisie-notes` : « Clôture de la saisie
+    des notes le 23 janvier ».
+- Les 4 dernières inscriptions sont chargées par date décroissante puis identifiant
+  croissant ; le statut `INCOMPLET` y est libellé « Dossier incomplet » (l’écran
+  Inscriptions conserve « Incomplet »).
+- Liens : « Voir les élèves » → `/admin/eleves`, « + Nouvelle inscription » →
+  `/admin/inscriptions`, « Tout voir » → `/admin/inscriptions`.
+- **Comparaison des élèves avec 2025-2026** : la base ne contient qu’une seule année
+  scolaire. L’effectif de démonstration `1212` est donc une **valeur de démo** déclarée
+  uniquement dans `application-dev.yml` :
+  `app.demo.effectif-2025-2026: 1212`. Elle produit « +36 par rapport à 2025-2026 ».
+  Si la propriété est absente, vide ou invalide, la comparaison est masquée.
+- 7 requêtes SQL constantes pour `GET /admin` (année active, enseignants, classes et
+  effectifs par niveau, absences, évaluation avec notes manquantes, inscriptions sans
+  parent, 4 dernières inscriptions) : aucune requête par niveau ou par ligne.
+
 ## Base de données
 
 - Image : `mysql:8.4` (service `db` dans `compose.yaml`).
@@ -274,8 +307,8 @@ ne sont jamais recréées si des élèves existent déjà. Pour les régénérer
 
 | Profil | Usage | Particularités |
 |---|---|---|
-| `dev` | Développement local (défaut) | Cache Thymeleaf désactivé, logs `DEBUG`, comptes et données de démo créés, date de démo `14/12/2026`, année `2026-2027`, semestre 1 |
-| `test` | Réservé à la future phase de tests | Cache activé, logs réduits, données de démo désactivées |
+| `dev` | Développement local (défaut) | Cache Thymeleaf désactivé, logs `DEBUG`, comptes et données de démo créés, date de démo `14/12/2026`, année `2026-2027`, semestre 1, effectif de démo 2025-2026 `1212` |
+| `test` | Tests automatisés (`mvn verify`) | Cache activé, logs réduits, données de démo désactivées, MySQL 8.4 Testcontainers |
 
 Pour changer de profil : `SPRING_PROFILES_ACTIVE=test mvn spring-boot:run`.
 
@@ -307,7 +340,7 @@ gestion-scolaire/
 │   │   └── DonneesDemoInitializer.java     # données de démo reproductibles
 │   ├── controller/
 │   │   ├── ConnexionController.java        # / et /login
-│   │   ├── TableauDeBordController.java    # pages d'attente par rôle
+│   │   ├── TableauDeBordController.java    # tableau de bord admin + attentes par rôle
 │   │   ├── EleveController.java            # liste, export, ajout, modification
 │   │   ├── InscriptionController.java      # /admin/inscriptions
 │   │   ├── SaisieNotesController.java      # /enseignant/notes et /admin/notes
@@ -330,6 +363,7 @@ gestion-scolaire/
 │       ├── SaisieNotesService.java          # sélection, validation et enregistrement
 │       ├── BulletinService.java             # calculs, classement et contrôle d'accès
 │       ├── BulletinPdfService.java          # rendu PDF A4 avec openhtmltopdf
+│       ├── DashboardAdminService.java       # calculs du tableau de bord admin
 │       └── CsvElevesService.java            # export CSV sécurisé
 ├── src/main/resources/
 │   ├── application.yml                     # configuration commune
@@ -353,6 +387,7 @@ gestion-scolaire/
 │       ├── admin/eleves/liste.html         # écran 03
 │       ├── admin/eleves/formulaire.html    # écran 04 (ajout et modification)
 │       ├── admin/inscriptions/index.html   # écran 05
+│       ├── admin/tableau-de-bord.html      # écran 02
 │       ├── notes/saisie.html               # écran 07
 │       ├── bulletins/bulletin.html         # écran 10
 │       ├── bulletins/admin-selection.html  # sélection admin + recherche
