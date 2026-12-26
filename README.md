@@ -6,7 +6,14 @@ Spring MVC, Thymeleaf, Spring Security, Spring Data JPA, Flyway et MySQL 8.
 Ce dépôt est développé étape par étape à partir des 10 maquettes du dossier
 `maquettes/`. Le plan et les décisions sont dans [`docs/plan.md`](docs/plan.md).
 
-## État actuel : étape 12 — tableaux de bord élève et parent
+Documentation détaillée : [`CONTRIBUTING.md`](CONTRIBUTING.md),
+[`docs/architecture.md`](docs/architecture.md),
+[`docs/routes.md`](docs/routes.md),
+[`docs/database.md`](docs/database.md),
+[`docs/schema.md`](docs/schema.md) et
+[`docs/rapport-tests.md`](docs/rapport-tests.md).
+
+## État actuel : étape 13 — finalisation
 
 - Projet Maven Spring Boot configuré pour Java 21, MySQL 8 fourni par Docker Compose.
 - Écran 01 relié à Spring Security (CSRF, rôles, déconnexion POST).
@@ -34,6 +41,14 @@ Ce dépôt est développé étape par étape à partir des 10 maquettes du dossi
 - **Tableaux de bord élève et parent** (écrans 08 et 09) : moyenne et rang repris de
   `BulletinService`, absences, prochain devoir, dernières notes et emploi du jour
   calculés depuis la base ; accès limité aux données de l'élève ou aux enfants du parent.
+- **Sécurité et finalisation (étape 13)** : revue de sécurité complète, cookie de
+  session `HttpOnly; SameSite=Lax` (`Secure` en production), en-têtes
+  CSP/Referrer/Permissions, pages d'erreur 403/404/500 propres sans détail technique,
+  documentation d'installation et de contribution, workflow GitHub Actions (`mvn -B
+  verify`, non exécuté tant qu'aucun push n'est effectué).
+- **220 tests automatisés** (unitaires, données, web et sécurité, intégration) et
+  couverture JaCoCo supérieure au seuil de 55 % — voir
+  [`docs/rapport-tests.md`](docs/rapport-tests.md).
 - Bootstrap 5.3.9, CSS, JavaScript et police Inter servis localement (aucun CDN).
 
 ## Prérequis
@@ -50,18 +65,29 @@ export PATH="$JAVA_HOME/bin:$PATH"
 java -version   # doit afficher 21
 ```
 
-## Installation
+## Installation depuis zéro
 
-1. Créer le fichier de configuration local à partir de l'exemple :
+1. Récupérer le dépôt et se placer dans le dossier du projet :
+
+   ```bash
+   git clone <url-du-depot> gestion-scolaire
+   cd gestion-scolaire
+   ```
+
+2. Créer le fichier de configuration local à partir de l'exemple :
 
    ```bash
    cp .env.example .env
    ```
 
-2. Renseigner les mots de passe dans `.env` (`DB_PASSWORD`, `DB_ROOT_PASSWORD`,
-   `DEMO_PASSWORD`). Ce fichier ne doit jamais être commité.
+3. Renseigner les mots de passe dans `.env` (`DB_PASSWORD`, `DB_ROOT_PASSWORD`,
+   `DEMO_PASSWORD`). Choisir éventuellement `SERVER_PORT` (8081 si 8080 est occupé)
+   et `SESSION_COOKIE_SECURE=true` en production derrière HTTPS. Ce fichier ne doit
+   jamais être commité ; les valeurs de `.env.example` sont des exemples à remplacer.
+   Pour une instance de vérification, utiliser un `DB_NAME` distinct (par exemple
+   `gestion_scolaire_clone`) afin de ne pas toucher à la base de démonstration.
 
-3. Démarrer MySQL 8 :
+4. Démarrer MySQL 8 :
 
    ```bash
    docker compose up -d
@@ -70,23 +96,30 @@ java -version   # doit afficher 21
 
    Attendre que le service `db` soit `healthy`.
 
-4. Compiler :
+5. Vérifier la construction et les tests (optionnel mais recommandé) :
 
    ```bash
-   mvn -q compile
+   ./mvnw -B verify
    ```
 
-5. Lancer l'application :
+   Les tests de données et d'intégration démarrent leur propre MySQL 8.4
+   Testcontainers : la base locale n'est pas utilisée. Si le wrapper n'est pas
+   exécutable sous Windows, utiliser `mvnw.cmd -B verify`.
+
+6. Compiler et lancer l'application :
 
    ```bash
-   mvn spring-boot:run
+   ./mvnw -q compile
+   ./mvnw spring-boot:run
    ```
 
    L'application écoute sur `http://localhost:8080` (port défini par `SERVER_PORT`).
    Si le port 8080 est déjà occupé, par exemple par Docker Desktop, choisir `8081`
-   dans `.env`.
+   dans `.env`. Au premier démarrage en profil `dev`, Flyway crée le schéma puis les
+   comptes et données de démonstration sont insérés.
 
-6. Arrêter la base (les données sont conservées dans le volume Docker) :
+7. Se connecter avec un compte de démonstration (voir ci-dessous), puis arrêter
+   l'application (`Ctrl+C`) et la base si nécessaire :
 
    ```bash
    docker compose down
@@ -94,7 +127,7 @@ java -version   # doit afficher 21
 
    Pour repartir d'une base vide : `docker compose down -v`.
 
-## Connexion et sécurité (étape 3)
+## Sécurité (étapes 3 et 13)
 
 - URL : `http://localhost:8081/login` avec le `.env` local (ou `http://localhost:8080/login`
   avec le port par défaut). La racine `/` redirige vers l'espace du rôle connecté.
@@ -106,6 +139,28 @@ java -version   # doit afficher 21
 - Déconnexion : `POST /deconnexion` avec jeton CSRF (bouton « Se déconnecter » de la sidebar).
 - En cas d'e-mail inconnu, de mauvais mot de passe ou de compte inactif, le même message
   générique est affiché : « E-mail ou mot de passe incorrect. ».
+- **Autorisation** : contrôle par rôle sur les URL (`/admin/**`, `/enseignant/**`,
+  `/eleve/**`, `/parent/**`) et contrôle d'appartenance côté service pour chaque
+  donnée (enseignant limité à ses classes/matières, élève à son bulletin, parent à
+  ses enfants, inscriptions d'une évaluation vérifiées une à une). Le détail est
+  dans [`docs/routes.md`](docs/routes.md).
+- **Cookie de session** : `JSESSIONID` avec `HttpOnly`, `SameSite=Lax`, durée de
+  30 minutes ; `Secure` contrôlé par `SESSION_COOKIE_SECURE` (mettre `true` en
+  production derrière HTTPS, `false` en HTTP local).
+- **En-têtes HTTP** : `Content-Security-Policy` (scripts et ressources locales,
+  `frame-ancestors 'none'`), `Referrer-Policy: no-referrer`, `Permissions-Policy`,
+  `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` et
+  `Cache-Control: no-store`.
+- **Pages d'erreur** : `/error` affiche des pages propres 403, 404 et 500 sans
+  trace, message d'exception, timestamp ni URL interne (`server.error.include-message=never`,
+  `include-stacktrace=never`).
+- **Secrets** : `.env` est ignoré par Git et n'apparaît dans aucun commit ; aucun
+  secret ni clé privée n'a été trouvé dans l'historique de toutes les branches.
+  Ne jamais utiliser le profil `dev` ni les comptes de démonstration tels quels en
+  production ; définir des mots de passe forts et un accès MySQL TLS.
+- Revue de sécurité de l'étape 13 : trois problèmes corrigés en commits `fix:`
+  séparés — cookie sans `SameSite`, en-têtes CSP/Referrer/Permissions incomplets,
+  pages d'erreur par défaut exposant un JSON technique (`timestamp`, `path`).
 
 ### Comptes de démonstration (profil `dev`)
 
@@ -374,17 +429,38 @@ ne sont jamais recréées si des élèves existent déjà. Pour les régénérer
   `Français` (dernière note réelle) et absence non justifiée affichée pour chaque enfant
   (la base en contient une pour Lina et une pour Adam).
 
+## Pages d'erreur et intégration continue (étape 13)
+
+- `ErreurController` gère `/error` et rend :
+  - `error/403.html` — « Accès refusé » pour un rôle non autorisé ou une donnée
+    interdite ;
+  - `error/404.html` — « Page introuvable » ;
+  - `error/500.html` — « Erreur interne » avec message générique.
+- Les pages réutilisent le logo, la feuille de style locale et des liens de retour
+  (accueil ou connexion), sans sidebar ni détail technique. Le code HTTP est conservé
+  (403, 404 ou 500).
+- Workflow GitHub Actions : [`.github/workflows/ci.yml`](.github/workflows/ci.yml)
+  installe le JDK 21 (Temurin) et exécute `mvn -B verify` (compilation, tests
+  unitaires/données/web/intégration et contrôle JaCoCo).
+  **Il n'a pas encore été exécuté** : aucun exécution GitHub Actions n'aura lieu tant
+  qu'aucun `git push` n'est effectué.
+- Vérification de l'installation depuis un clone neuf réalisée dans un dossier
+  temporaire avec une base MySQL séparée, sans modification de la base de démo.
+
 ## Base de données
 
 - Image : `mysql:8.4` (service `db` dans `compose.yaml`).
 - Base : `gestion_scolaire`, utilisateur applicatif : `gs_user`.
+- Documentation détaillée : [`docs/database.md`](docs/database.md) et
+  [`docs/schema.md`](docs/schema.md) (diagramme et contraintes).
 - Migrations Flyway dans `src/main/resources/db/migration` :
   - `V1__creation_utilisateur.sql` : table `utilisateur` (e-mail et mot de passe NULL
     autorisés pour les comptes inactifs, e-mail unique, rôle, champ `actif`).
   - `V2__schema_complet.sql` : les 16 autres tables, clés étrangères et contraintes.
   - `V3__complements_mld.sql` : `eleve.adresse`, `parent.telephone`,
     `enseignant.specialite` (colonnes NULL, non affichées dans les écrans).
-- Schéma détaillé : [`docs/schema.md`](docs/schema.md).
+- Schéma détaillé : [`docs/schema.md`](docs/schema.md) ; guide d'exploitation,
+  requêtes et bases séparées : [`docs/database.md`](docs/database.md).
 - Accès rapide au client MySQL du conteneur :
 
   ```bash
@@ -412,22 +488,26 @@ Pour changer de profil : `SPRING_PROFILES_ACTIVE=test mvn spring-boot:run`.
 | `DB_ROOT_PASSWORD` | Mot de passe root MySQL | à définir dans `.env` |
 | `DEMO_PASSWORD` | Mot de passe des comptes de démo | à définir dans `.env` |
 | `SERVER_PORT` | Port HTTP de l'application | `8080` |
+| `SESSION_COOKIE_SECURE` | Ajoute `Secure` au cookie de session (à activer derrière HTTPS) | `false` en local, `true` en production |
 
 ## Structure du projet
 
 ```text
 gestion-scolaire/
+├── .github/workflows/ci.yml  # GitHub Actions : JDK 21 + mvn -B verify
 ├── compose.yaml              # MySQL 8
 ├── maquettes/                # 10 maquettes de référence
-├── docs/                     # plan et schéma de la base
+├── docs/                     # plan, architecture, routes, base, schéma, tests
+├── CONTRIBUTING.md           # règles de contribution
 ├── src/main/java/com/gestionscolaire/
 │   ├── GestionScolaireApplication.java
 │   ├── config/
-│   │   ├── SecurityConfig.java             # URL, login, logout, BCrypt
+│   │   ├── SecurityConfig.java             # URL, login, logout, BCrypt, en-têtes
 │   │   ├── ComptesDemoInitializer.java     # 4 comptes de démo (profil dev)
 │   │   └── DonneesDemoInitializer.java     # données de démo reproductibles
 │   ├── controller/
 │   │   ├── ConnexionController.java        # / et /login
+│   │   ├── ErreurController.java           # pages 403, 404 et 500
 │   │   ├── TableauDeBordController.java    # tableaux de bord admin, enseignant, élève et parent
 │   │   ├── EleveController.java            # liste, export, ajout, modification
 │   │   ├── InscriptionController.java      # /admin/inscriptions
@@ -488,7 +568,12 @@ gestion-scolaire/
 │       ├── bulletins/bulletin.html         # écran 10
 │       ├── bulletins/admin-selection.html  # sélection admin + recherche
 │       ├── bulletins/parent-selection.html # enfants du parent
-│       └── bulletins/document.html         # PDF et page d'impression A4
+│       ├── bulletins/document.html         # PDF et page d'impression A4
+│       └── error/
+│           ├── 403.html                    # accès refusé
+│           ├── 404.html                    # page introuvable
+│           ├── 500.html                    # erreur interne
+│           └── fragments.html              # carte d'erreur commune
 ├── .env.example                            # modèle de configuration locale
 ├── .gitignore
 └── pom.xml
@@ -497,8 +582,9 @@ gestion-scolaire/
 ## Commandes utiles
 
 ```bash
-mvn -q compile                 # compiler
-mvn spring-boot:run            # lancer en profil dev
-mvn -q -DskipTests package     # construire le jar
+./mvnw -q compile              # compiler
+./mvnw spring-boot:run         # lancer en profil dev
+./mvnw -B verify               # tests + couverture JaCoCo (seuil 55 %)
+./mvnw -q -DskipTests package  # construire le jar
 docker compose logs -f db      # logs MySQL
 ```
