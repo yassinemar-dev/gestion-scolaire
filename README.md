@@ -6,14 +6,15 @@ Spring MVC, Thymeleaf, Spring Security, Spring Data JPA, Flyway et MySQL 8.
 Ce dépôt est développé étape par étape à partir des 10 maquettes du dossier
 `maquettes/`. Le plan et les décisions sont dans [`docs/plan.md`](docs/plan.md).
 
-## État actuel : étape 1 — initialisation
+## État actuel : étape 2 — gabarit et écran de connexion
 
 - Projet Maven Spring Boot configuré pour Java 21.
-- Base MySQL 8 fournie par Docker Compose.
-- Configuration par profils `dev` (par défaut) et `test`.
-- Configuration locale dans `.env`, ignoré par Git.
-- Aucun écran métier n'est encore disponible : le gabarit et l'écran de connexion
-  arrivent à l'étape 2.
+- Base MySQL 8 fournie par Docker Compose, profils `dev` et `test`.
+- Gabarit Thymeleaf commun dans `fragments/gabarit.html` : head, sidebar, topbar,
+  badges de statut et avatars à initiales.
+- Écran 01 « Connexion » statique servi sur `/login` (la racine `/` y redirige).
+- Bootstrap 5.3.9, CSS, JavaScript et police Inter servis localement (aucun CDN).
+- Authentification non encore active : elle arrive à l'étape 3.
 
 ## Prérequis
 
@@ -73,6 +74,17 @@ java -version   # doit afficher 21
 
    Pour repartir d'une base vide : `docker compose down -v`.
 
+## Écran de connexion (étape 2)
+
+- URL : `http://localhost:8081/login` avec le `.env` local (ou `http://localhost:8080/login`
+  avec le port par défaut).
+- Aucun compte n'est encore actif : le bouton « Se connecter » est statique et
+  n'effectue aucune authentification avant l'étape 3.
+- En profil `dev`, la liste « Profil (démonstration) » préremplit uniquement l'adresse
+  e-mail du compte de démonstration correspondant.
+- En profil `test`, cette liste est masquée et l'adresse e-mail n'est pas préremplie.
+- Le champ mot de passe reste vide : aucun mot de passe n'est écrit dans la page.
+
 ## Base de données
 
 - Image : `mysql:8.4` (service `db` dans `compose.yaml`).
@@ -114,13 +126,23 @@ gestion-scolaire/
 ├── maquettes/                # 10 maquettes de référence
 ├── docs/                     # plan et documentation
 ├── src/main/java/com/gestionscolaire/
-│   └── GestionScolaireApplication.java
+│   ├── GestionScolaireApplication.java
+│   ├── config/SecurityConfig.java          # configuration temporaire étape 2
+│   └── controller/ConnexionController.java # / et /login
 ├── src/main/resources/
-│   ├── application.yml       # configuration commune
-│   ├── application-dev.yml   # profil dev
-│   ├── application-test.yml  # profil test
-│   └── db/migration/         # migrations Flyway
-├── .env.example              # modèle de configuration locale
+│   ├── application.yml                     # configuration commune
+│   ├── application-dev.yml                 # profil dev
+│   ├── application-test.yml                # profil test
+│   ├── db/migration/                       # migrations Flyway
+│   ├── static/
+│   │   ├── css/app.css                     # styles et gabarit
+│   │   ├── js/app.js                       # préremplissage e-mail (démo)
+│   │   ├── fonts/inter-latin-wght-normal.woff2
+│   │   └── vendor/bootstrap/               # Bootstrap 5.3.9 local
+│   └── templates/
+│       ├── fragments/gabarit.html          # head, sidebar, topbar, badges, avatars
+│       └── auth/connexion.html             # écran 01
+├── .env.example                            # modèle de configuration locale
 ├── .gitignore
 └── pom.xml
 ```
