@@ -1,0 +1,12 @@
+spring:
+  thymeleaf:
+    cache: true
+
+app:
+  demo:
+    enabled: false
+
+logging:
+  level:
+    root: WARN
+    com.gestionscolaire: INFO
