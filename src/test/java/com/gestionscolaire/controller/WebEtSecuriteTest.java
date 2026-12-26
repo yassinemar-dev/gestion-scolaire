@@ -37,10 +37,12 @@ import com.gestionscolaire.service.EleveService;
 import com.gestionscolaire.service.InscriptionService;
 import com.gestionscolaire.service.ProfilConnecteService;
 import com.gestionscolaire.service.SaisieNotesService;
+import jakarta.servlet.RequestDispatcher;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
@@ -89,7 +91,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         EleveController.class,
         InscriptionController.class,
         SaisieNotesController.class,
-        BulletinController.class
+        BulletinController.class,
+        ErreurController.class
 })
 @Import(SecurityConfig.class)
 @AutoConfigureMockMvc
@@ -256,10 +259,71 @@ class WebEtSecuriteTest {
     }
 
     @Test
+    void les_en_tetes_de_securite_http_sont_presents_sur_les_pages() throws Exception {
+        mockMvc.perform(get("/login"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Security-Policy",
+                        org.hamcrest.Matchers.containsString("default-src 'self'")))
+                .andExpect(header().string("Content-Security-Policy",
+                        org.hamcrest.Matchers.containsString("frame-ancestors 'none'")))
+                .andExpect(header().string("Content-Security-Policy",
+                        org.hamcrest.Matchers.containsString("script-src 'self'")))
+                .andExpect(header().string("Referrer-Policy", "no-referrer"))
+                .andExpect(header().string("Permissions-Policy",
+                        "camera=(), microphone=(), geolocation=()"))
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andExpect(header().string("X-Frame-Options", "DENY"))
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL,
+                        org.hamcrest.Matchers.containsString("no-store")));
+
+        mockMvc.perform(get("/admin").with(user(admin)))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Security-Policy",
+                        org.hamcrest.Matchers.containsString("img-src 'self' data:")))
+                .andExpect(header().string("Referrer-Policy", "no-referrer"))
+                .andExpect(header().string("X-Frame-Options", "DENY"));
+    }
+
+    @Test
     void l_accueil_anonyme_redirige_vers_la_connexion() throws Exception {
         mockMvc.perform(get("/"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/login"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "403,error/403,Accès refusé",
+            "404,error/404,Page introuvable",
+            "500,error/500,Erreur interne"
+    })
+    void les_pages_d_erreur_sont_propres_sans_details_techniques(int statut, String vue, String titre) throws Exception {
+        mockMvc.perform(get("/error")
+                        .requestAttr(RequestDispatcher.ERROR_STATUS_CODE, statut)
+                        .requestAttr(RequestDispatcher.ERROR_REQUEST_URI, "/une/url/interne")
+                        .requestAttr(RequestDispatcher.ERROR_MESSAGE, "Exception technique confidentielle"))
+                .andExpect(status().is(statut))
+                .andExpect(view().name(vue))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(titre)))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Lycée Ibn Khaldoun")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("Exception technique"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("/une/url/interne"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("timestamp"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("Whitelabel"))));
+    }
+
+    @Test
+    void l_acces_direct_a_error_renvoie_une_page_500_propre() throws Exception {
+        mockMvc.perform(get("/error"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(view().name("error/500"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Erreur interne")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("trace"))));
     }
 
     static Stream<Arguments> accueilsParRole() {

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<main th:fragment="erreur(code, titre, message)" class="page-erreur">
+    <div class="page-erreur__carte">
+        <a class="page-erreur__marque" th:href="@{/login}" aria-label="Lycée Ibn Khaldoun - Connexion">
+            <span class="logo-ik" aria-hidden="true">IK</span>
+            <span class="page-erreur__marque-texte">
+                <strong>Lycée Ibn Khaldoun</strong>
+                <small>Gestion scolaire</small>
+            </span>
+        </a>
+        <p class="page-erreur__code" th:text="${code}">403</p>
+        <h1 class="page-erreur__titre" th:text="${titre}">Accès refusé</h1>
+        <p class="page-erreur__texte" th:text="${message}">
+            Vous ne disposez pas des droits nécessaires pour consulter cette page.
+        </p>
+        <div class="page-erreur__actions">
+            <a class="bouton-admin bouton-admin--primaire" th:href="@{/}">Retour à l'accueil</a>
+            <a class="bouton-admin" th:href="@{/login}">Se connecter</a>
+        </div>
+    </div>
+</main>
+</body>
+</html>
