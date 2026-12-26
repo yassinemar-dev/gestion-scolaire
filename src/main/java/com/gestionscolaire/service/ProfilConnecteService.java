@@ -1,21 +1,37 @@
 package com.gestionscolaire.service;
 
 import com.gestionscolaire.dto.UtilisateurConnecteDto;
+import com.gestionscolaire.entity.Enseignant;
+import com.gestionscolaire.entity.Matiere;
 import com.gestionscolaire.entity.Role;
+import com.gestionscolaire.repository.EnseignantRepository;
+import com.gestionscolaire.repository.EnseignementRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Locale;
 
 @Service
 public class ProfilConnecteService {
 
+    private final EnseignantRepository enseignantRepository;
+    private final EnseignementRepository enseignementRepository;
+
+    public ProfilConnecteService(EnseignantRepository enseignantRepository,
+                                 EnseignementRepository enseignementRepository) {
+        this.enseignantRepository = enseignantRepository;
+        this.enseignementRepository = enseignementRepository;
+    }
+
+    @Transactional(readOnly = true)
     public UtilisateurConnecteDto pour(ComptePrincipal compte) {
         String initiales = initiale(compte.getPrenom()) + initiale(compte.getNom());
         String nomComplet = compte.getPrenom() + " " + compte.getNom();
 
         String libelleRole = switch (compte.getRole()) {
             case ADMIN -> "Administratrice";
-            case ENSEIGNANT -> "Enseignant";
+            case ENSEIGNANT -> libelleEnseignant(compte);
             case ELEVE -> "Élève";
             case PARENT -> "Parent";
         };
@@ -28,6 +44,21 @@ public class ProfilConnecteService {
         };
 
         return new UtilisateurConnecteDto(initiales, nomComplet, libelleRole, couleurAvatar);
+    }
+
+    private String libelleEnseignant(ComptePrincipal compte) {
+        List<Matiere> matieres = enseignantRepository.findByUtilisateurId(compte.getId())
+                .map(Enseignant::getId)
+                .map(enseignementRepository::trouverMatieresParEnseignantId)
+                .orElse(List.of());
+        if (matieres.isEmpty()) {
+            return "Enseignant";
+        }
+        String nom = matieres.get(0).getNom();
+        if ("Mathématiques".equals(nom)) {
+            nom = "Maths";
+        }
+        return "Enseignant · " + nom;
     }
 
     private String initiale(String texte) {

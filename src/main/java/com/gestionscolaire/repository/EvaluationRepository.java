@@ -14,6 +14,15 @@ public interface EvaluationRepository extends JpaRepository<Evaluation, Long> {
 
     List<Evaluation> findByEnseignementIdAndSemestreOrderByDateEvaluationAscIdAsc(Long enseignementId, int semestre);
 
+    @Query("""
+            select ev from Evaluation ev
+            join fetch ev.enseignement en
+            where en.classe.id = :classeId
+              and ev.semestre = :semestre
+            order by en.id asc, ev.dateEvaluation asc, ev.id asc
+            """)
+    List<Evaluation> trouverParClasseEtSemestre(@Param("classeId") Long classeId, @Param("semestre") int semestre);
+
     Optional<Evaluation> findByEnseignementIdAndLibelleAndSemestre(Long enseignementId, String libelle, int semestre);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

@@ -26,4 +26,12 @@ public interface ParentRepository extends JpaRepository<Parent, Long> {
             order by p.id asc
             """)
     List<ParentNomDto> trouverNomsParEleveIds(@Param("eleveIds") Collection<Long> eleveIds);
+
+    @Query("""
+            select count(p) from Parent p
+            join p.eleves e
+            where p.utilisateur.id = :utilisateurId
+              and e.id = :eleveId
+            """)
+    long compterLiensAvecEleve(@Param("utilisateurId") Long utilisateurId, @Param("eleveId") Long eleveId);
 }

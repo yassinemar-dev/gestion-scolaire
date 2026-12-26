@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/gabarit :: head(${titre})}"></head>
+<body class="app-body">
+
+<aside th:replace="~{fragments/gabarit :: sidebar(${role}, ${active})}"></aside>
+
+<div class="app-contenu">
+    <header th:replace="~{fragments/gabarit :: topbar(${role}, ${filAriane}, ${recherche}, ${utilisateur})}"></header>
+
+    <main class="app-page">
+        <div class="entete-page">
+            <div>
+                <h1 class="titre-page">Bulletins</h1>
+                <p class="sous-titre-page">Sélectionnez un élève pour consulter son bulletin scolaire.</p>
+            </div>
+        </div>
+
+        <section class="carte-liste" aria-label="Sélection d'un élève pour le bulletin">
+            <form class="filtres-eleves filtres-bulletins" method="get" th:action="@{/admin/bulletins}" role="search">
+                <label class="visually-hidden" for="recherche-bulletin">Nom, prénom ou code Massar</label>
+                <input id="recherche-bulletin" type="search" name="q"
+                       class="champ-filtre champ-filtre--recherche"
+                       th:value="${liste.q}" placeholder="Nom, prénom ou code Massar" autocomplete="off">
+                <button type="submit" class="bouton-admin bouton-admin--primaire bouton-recherche-bulletin">
+                    Rechercher
+                </button>
+            </form>
+
+            <div class="tableau-eleves__conteneur">
+                <table class="tableau-eleves tableau-bulletins">
+                    <colgroup>
+                        <col class="col-bulletin-eleve">
+                        <col class="col-bulletin-classe">
+                        <col class="col-bulletin-code">
+                        <col class="col-bulletin-action">
+                    </colgroup>
+                    <thead>
+                    <tr>
+                        <th scope="col">Élève</th>
+                        <th scope="col">Classe</th>
+                        <th scope="col">Code Massar</th>
+                        <th scope="col"><span class="visually-hidden">Action</span></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(liste.eleves)}">
+                        <td colspan="4" class="tableau-eleves__vide">Aucun élève ne correspond à votre recherche.</td>
+                    </tr>
+                    <tr th:each="eleve : ${liste.eleves}">
+                        <td>
+                            <div class="cellule-eleve">
+                                <span th:replace="~{fragments/gabarit :: avatar(${eleve.initiales}, ${eleve.couleurAvatar})}"></span>
+                                <span class="cellule-eleve__texte">
+                                    <span class="cellule-eleve__nom" th:text="${eleve.prenom + ' ' + eleve.nom}">Lina Benali</span>
+                                </span>
+                            </div>
+                        </td>
+                        <td th:text="${eleve.classeNom}">3AC-2</td>
+                        <td th:text="${eleve.codeMassar}">R132056718</td>
+                        <td class="cellule-action">
+                            <a class="action-liste" th:href="@{/admin/bulletins/{id}(id=${eleve.eleveId})}">Voir le bulletin</a>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <footer class="pied-liste">
+                <p class="pied-liste__compteur">
+                    Affichage <span th:text="${liste.debutFormate}">1</span>–<span th:text="${liste.finFormate}">10</span>
+                    sur <span th:text="${liste.totalElementsFormate}">1 248</span>
+                </p>
+
+                <nav class="pagination" aria-label="Pagination des bulletins"
+                     th:if="${!#lists.isEmpty(liste.pagination)}">
+                    <th:block th:each="element : ${liste.pagination}">
+                        <span th:if="${element.ellipse}" class="pagination__ellipse" aria-hidden="true">…</span>
+                        <a th:unless="${element.ellipse}" class="pagination__lien"
+                           th:classappend="${element.numero == liste.page + 1 ? 'est-actif' : ''}"
+                           th:href="@{/admin/bulletins(page=${element.numero - 1}, q=${liste.q})}"
+                           th:attr="aria-current=${element.numero == liste.page + 1 ? 'page' : null}"
+                           th:text="${element.numero}">1</a>
+                    </th:block>
+                </nav>
+            </footer>
+        </section>
+    </main>
+</div>
+
+</body>
+</html>

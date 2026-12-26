@@ -10,5 +10,7 @@ public interface AbsenceRepository extends JpaRepository<Absence, Long> {
 
     List<Absence> findByEleveIdAndDateAbsenceBetweenOrderByDateAbsenceDesc(Long eleveId, LocalDate debut, LocalDate fin);
 
+    long countByEleveIdAndDateAbsenceBetween(Long eleveId, LocalDate debut, LocalDate fin);
+
     long countByDateAbsence(LocalDate date);
 }

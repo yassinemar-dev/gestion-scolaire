@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/gabarit :: head(${titre})}"></head>
+<body class="app-body">
+
+<aside th:replace="~{fragments/gabarit :: sidebar(${role}, ${active})}"></aside>
+
+<div class="app-contenu">
+    <header th:replace="~{fragments/gabarit :: topbar(${role}, ${filAriane}, ${recherche}, ${utilisateur})}"></header>
+
+    <main class="app-page app-page--bulletin">
+        <div class="entete-page entete-page--bulletin">
+            <div>
+                <h1 class="titre-page">Bulletin scolaire</h1>
+                <p class="sous-titre-page" th:text="${bulletin.periodeLibelle}">Semestre 1 · 2026-2027</p>
+            </div>
+            <div class="actions-page actions-bulletin">
+                <a class="bouton-admin bouton-telecharger-pdf" th:href="${urlPdf}">Télécharger en PDF</a>
+                <a class="bouton-admin bouton-admin--primaire bouton-imprimer"
+                   th:href="${urlImpression}" target="_blank" rel="noopener">Imprimer</a>
+            </div>
+        </div>
+
+        <div class="carte-bulletin">
+            <div th:replace="~{bulletins/fragments/contenu :: bulletin(${bulletin})}"></div>
+        </div>
+    </main>
+</div>
+
+</body>
+</html>

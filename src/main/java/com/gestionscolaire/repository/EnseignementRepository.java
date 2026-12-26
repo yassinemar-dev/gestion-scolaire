@@ -1,6 +1,7 @@
 package com.gestionscolaire.repository;
 
 import com.gestionscolaire.entity.Enseignement;
+import com.gestionscolaire.entity.Matiere;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -27,4 +28,20 @@ public interface EnseignementRepository extends JpaRepository<Enseignement, Long
             """)
     List<Enseignement> trouverPourSaisie(@Param("anneeId") Long anneeId,
                                          @Param("enseignantId") Long enseignantId);
+
+    @Query("""
+            select en from Enseignement en
+            join fetch en.matiere m
+            where en.classe.id = :classeId
+            order by m.ordre asc
+            """)
+    List<Enseignement> trouverParClassePourBulletin(@Param("classeId") Long classeId);
+
+    @Query("""
+            select distinct m from Enseignement en
+            join en.matiere m
+            where en.enseignant.id = :enseignantId
+            order by m.ordre asc
+            """)
+    List<Matiere> trouverMatieresParEnseignantId(@Param("enseignantId") Long enseignantId);
 }
