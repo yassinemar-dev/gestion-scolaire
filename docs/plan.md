@@ -61,7 +61,7 @@ avant l'initialisation du projet.
   `dto`, `mapper`, `exception`.
 - `controller → service → repository` ; les contrôleurs ne manipulent que des DTO.
 - MapStruct, Bean Validation, `@ControllerAdvice`, logs SLF4J.
-- Spring Boot `4.2.1.RELEASE`, Java 21, Maven, Thymeleaf, Spring Security, JPA,
+- Spring Boot `4.2.1`, Java 21, Maven, Thymeleaf, Spring Security, JPA,
   Flyway, MySQL 8, openhtmltopdf.
 - Sécurité : BCrypt, CSRF, autorisation par URL et par donnée avec `@PreAuthorize`.
 - Aucun secret versionné : `.env` ignoré, `.env.example` versionné.
