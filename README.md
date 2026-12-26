@@ -6,7 +6,7 @@ Spring MVC, Thymeleaf, Spring Security, Spring Data JPA, Flyway et MySQL 8.
 Ce dépôt est développé étape par étape à partir des 10 maquettes du dossier
 `maquettes/`. Le plan et les décisions sont dans [`docs/plan.md`](docs/plan.md).
 
-## État actuel : étape 5 — liste des élèves
+## État actuel : étape 6 — ajout et modification d'un élève
 
 - Projet Maven Spring Boot configuré pour Java 21, MySQL 8 fourni par Docker Compose.
 - Écran 01 relié à Spring Security (CSRF, rôles, déconnexion POST).
@@ -14,10 +14,10 @@ Ce dépôt est développé étape par étape à partir des 10 maquettes du dossi
   (voir [`docs/schema.md`](docs/schema.md)).
 - Données de démonstration reproductibles en profil `dev` : 1 248 élèves, 74 enseignants,
   38 classes, 9 matières.
-- **Liste des élèves admin** sur `/admin/eleves` : recherche, filtres classe/statut
+- Liste des élèves admin sur `/admin/eleves` : recherche, filtres classe/statut
   combinables, pagination par 10 côté base, export CSV UTF-8 protégé contre les formules.
-- Recherche globale de la barre du haut branchée sur cette liste.
-- « Ajouter un élève » et « Modifier » sont volontairement désactivés jusqu'à l'étape 6.
+- **Ajout et modification d'un élève** (écran 04) : formulaire validé, parent réutilisé
+  ou créé, compte inactif, inscription `EN_ATTENTE`, transaction unique.
 - Bootstrap 5.3.9, CSS, JavaScript et police Inter servis localement (aucun CDN).
 
 ## Prérequis
@@ -147,8 +147,30 @@ ne sont jamais recréées si des élèves existent déjà. Pour les régénérer
   filtrés (pas seulement la page courante). Le CSV est en UTF-8 avec BOM, séparé par
   des points-virgules, et les cellules commençant par `=`, `+`, `-`, `@`, tabulation
   ou retour chariot sont préfixées par une apostrophe.
-- « Ajouter un élève » et « Modifier » sont affichés désactivés : ils seront activés
-  à l'étape 6.
+- « Ajouter un élève » ouvre `/admin/eleves/nouveau` ; « Modifier » ouvre
+  `/admin/eleves/{id}/modifier`.
+
+## Ajout et modification d'un élève (étape 6)
+
+- Accès réservé à l'admin (`/admin/eleves/nouveau`, `/admin/eleves/{id}/modifier`).
+- **Ajout** : dans une seule transaction, crée le compte inactif de l'élève, l'élève,
+  le parent (ou réutilise un parent existant) avec son compte inactif si besoin, le lien
+  `parent_eleve` et l'inscription `EN_ATTENTE` pour l'année active à la date de démo.
+- **Parent** : si l'e-mail existe déjà pour un parent, il est réutilisé sans modifier
+  son nom et le formulaire l'indique. Si l'e-mail appartient à un compte d'un autre rôle,
+  une erreur est affichée.
+- **Modification** : met à jour l'identité de l'élève, son compte lié, son parent et
+  éventuellement la classe de l'inscription active. Le statut et la date d'inscription
+  ne changent jamais. Changer le parent d'un élève ne modifie pas celui de ses frères
+  et sœurs : seul le lien `parent_eleve` de cet élève est déplacé.
+- Le changement de classe est refusé avec un message clair si l'inscription possède
+  déjà au moins une note.
+- Validations serveur : champs obligatoires, Code Massar (1 lettre + 9 chiffres,
+  unicité), date de naissance au format `jj/mm/aaaa` et dans le passé, e-mail valide,
+  classe existante, de l'année active et du niveau choisi.
+- En cas d'erreur, le formulaire conserve les valeurs saisies et affiche les messages
+  en français. En cas de succès, redirection vers la liste filtrée sur le code Massar
+  avec message de confirmation.
 
 ## Base de données
 
@@ -205,16 +227,20 @@ gestion-scolaire/
 │   ├── controller/
 │   │   ├── ConnexionController.java        # / et /login
 │   │   ├── TableauDeBordController.java    # pages d'attente par rôle
-│   │   └── EleveController.java            # /admin/eleves et export CSV
-│   ├── dto/                                 # DTOs liste, filtres, pagination, profil
+│   │   └── EleveController.java            # liste, export, ajout, modification
+│   ├── dto/
+│   │   ├── EleveListeDto.java               # lignes de la liste
+│   │   ├── EleveFormulaireDto.java          # formulaire validé (écran 04)
+│   │   └── ...                              # filtres, pagination, profil
 │   ├── entity/                             # 16 entités JPA + enums métier
+│   ├── exception/RegleMetierException.java # erreurs métier affichées au formulaire
 │   ├── mapper/EleveMapper.java             # MapStruct vers EleveListeDto
 │   ├── repository/                         # 16 repositories Spring Data
 │   └── service/
 │       ├── ComptePrincipal.java
 │       ├── UtilisateurDetailsService.java
 │       ├── ProfilConnecteService.java
-│       ├── EleveService.java                # recherche, filtres, pagination
+│       ├── EleveService.java                # liste, ajout, modification
 │       └── CsvElevesService.java            # export CSV sécurisé
 ├── src/main/resources/
 │   ├── application.yml                     # configuration commune
@@ -233,6 +259,7 @@ gestion-scolaire/
 │       ├── fragments/gabarit.html          # head, sidebar, topbar, badges, avatars
 │       ├── auth/connexion.html             # écran 01
 │       ├── admin/eleves/liste.html         # écran 03
+│       ├── admin/eleves/formulaire.html    # écran 04 (ajout et modification)
 │       └── attente/tableau-de-bord.html    # pages d'attente par rôle
 ├── .env.example                            # modèle de configuration locale
 ├── .gitignore
