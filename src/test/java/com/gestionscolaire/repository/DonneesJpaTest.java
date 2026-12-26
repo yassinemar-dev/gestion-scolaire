@@ -551,4 +551,50 @@ class DonneesJpaTest extends AbstractMySqlTest {
                 .isInstanceOf(org.springframework.dao.DataAccessException.class)
                 .hasMessageContaining("ck_message_destinataires");
     }
+
+    @Test
+    void compter_classes_et_effectifs_par_niveau() {
+        List<Object[]> lignes = classeRepository.compterClassesEtEffectifsParNiveau(annee.getId());
+
+        assertThat(lignes).hasSize(2);
+        for (Object[] ligne : lignes) {
+            String niveau = (String) ligne[0];
+            long nbClasses = ((Number) ligne[1]).longValue();
+            long effectif = ((Number) ligne[2]).longValue();
+            if ("3AC".equals(niveau)) {
+                assertThat(nbClasses).isEqualTo(1);
+                assertThat(effectif).isEqualTo(4);
+            } else {
+                assertThat(niveau).isEqualTo("1AC");
+                assertThat(nbClasses).isEqualTo(1);
+                assertThat(effectif).isEqualTo(2);
+            }
+        }
+    }
+
+    @Test
+    void trouver_evaluations_avec_notes_manquantes_hors_transferes_et_semestre() {
+        List<Object[]> lignes = evaluationRepository.trouverEvaluationsAvecNotesManquantes(
+                annee.getId(), 1, LocalDate.of(2026, 12, 14), StatutInscription.TRANSFERE);
+
+        assertThat(lignes).hasSize(4);
+        Object[] premiere = lignes.get(0);
+        assertThat(premiere[0]).isEqualTo(math3ac2Devoir2.getId());
+        assertThat(premiere[1]).isEqualTo("Devoir n°2");
+        assertThat(premiere[2]).isEqualTo(LocalDate.of(2026, 12, 10));
+        assertThat(premiere[3]).isEqualTo("3AC-2");
+        assertThat(premiere[4]).isEqualTo("Mathématiques");
+        assertThat(((Number) premiere[5]).longValue()).isEqualTo(1);
+        assertThat(lignes).extracting(ligne -> ((Number) ligne[5]).longValue())
+                .containsExactly(1L, 1L, 1L, 2L);
+        assertThat(lignes).extracting(ligne -> ligne[0]).doesNotContain(math3ac2Semestre2.getId());
+        assertThat(evaluationRepository.trouverEvaluationsAvecNotesManquantes(
+                annee.getId(), 1, LocalDate.of(2026, 11, 3), StatutInscription.TRANSFERE)).isEmpty();
+    }
+
+    @Test
+    void compter_inscriptions_sans_parent() {
+        assertThat(inscriptionRepository.compterInscriptionsSansParent(annee.getId())).isEqualTo(4);
+        assertThat(inscriptionRepository.compterInscriptionsSansParent(anneePrecedente.getId())).isZero();
+    }
 }

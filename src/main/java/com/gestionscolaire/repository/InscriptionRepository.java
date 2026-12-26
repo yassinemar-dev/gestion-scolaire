@@ -110,4 +110,14 @@ public interface InscriptionRepository extends JpaRepository<Inscription, Long> 
             order by i.dateInscription desc, i.id asc
             """)
     List<Inscription> rechercherRecentes(Pageable pageable);
+
+    @Query("""
+            select count(i) from Inscription i
+            where i.anneeScolaire.id = :anneeId
+              and not exists (
+                  select 1 from Parent p join p.eleves e
+                  where e.id = i.eleve.id
+              )
+            """)
+    long compterInscriptionsSansParent(@Param("anneeId") Long anneeId);
 }

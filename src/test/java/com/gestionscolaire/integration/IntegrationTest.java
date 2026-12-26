@@ -2,8 +2,11 @@ package com.gestionscolaire.integration;
 
 import com.gestionscolaire.dto.EleveFormulaireDto;
 import com.gestionscolaire.dto.NotesPageDto;
+import com.gestionscolaire.dto.TableauBordAdminDto;
+import com.gestionscolaire.entity.Absence;
 import com.gestionscolaire.entity.AnneeScolaire;
 import com.gestionscolaire.entity.Classe;
+import com.gestionscolaire.entity.DemiJournee;
 import com.gestionscolaire.entity.Eleve;
 import com.gestionscolaire.entity.Enseignant;
 import com.gestionscolaire.entity.Enseignement;
@@ -17,6 +20,7 @@ import com.gestionscolaire.entity.Sexe;
 import com.gestionscolaire.entity.StatutInscription;
 import com.gestionscolaire.entity.Utilisateur;
 import com.gestionscolaire.exception.RegleMetierException;
+import com.gestionscolaire.repository.AbsenceRepository;
 import com.gestionscolaire.repository.AnneeScolaireRepository;
 import com.gestionscolaire.repository.ClasseRepository;
 import com.gestionscolaire.repository.EleveRepository;
@@ -75,7 +79,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
-@SpringBootTest
+@SpringBootTest(properties = {
+        "app.demo.effectif-2025-2026=3",
+        "app.demo.cloture-saisie-notes=2027-01-23"
+})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class IntegrationTest extends AbstractMySqlTest {
@@ -94,6 +101,7 @@ class IntegrationTest extends AbstractMySqlTest {
     @Autowired private ParentRepository parentRepository;
     @Autowired private InscriptionRepository inscriptionRepository;
     @Autowired private NoteRepository noteRepository;
+    @Autowired private AbsenceRepository absenceRepository;
     @Autowired private EleveService eleveService;
     @Autowired private InscriptionService inscriptionService;
     @Autowired private SaisieNotesService saisieNotesService;
@@ -504,6 +512,99 @@ class IntegrationTest extends AbstractMySqlTest {
                         .param("password", "mauvais"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/login?error"));
+    }
+
+    @Test
+    void tableau_de_bord_admin_calcule_indicateurs_alertes_et_quatre_inscriptions() throws Exception {
+        AnneeScolaire annee = creerAnneeActive();
+        Classe classe3ac2 = creerClasse("3AC-2", "3AC", annee);
+        Classe classe1ac1 = creerClasse("1AC-1", "1AC", annee);
+        Matiere maths = creerMatiere("Mathématiques", 1);
+
+        Utilisateur profUtilisateur = creerUtilisateur("prof.dash@it.ma", "Alaoui", "Karim",
+                Role.ENSEIGNANT, true);
+        Enseignant prof = creerEnseignant("Alaoui", "Karim", profUtilisateur);
+        Enseignement enseignement = enseignementRepository.save(new Enseignement(prof, classe3ac2, maths,
+                new BigDecimal("7")));
+        Evaluation evaluation = evaluationRepository.save(new Evaluation(enseignement, "Devoir n°1", 1,
+                LocalDate.of(2026, 12, 10), BigDecimal.ONE));
+        Utilisateur adminUtilisateur = creerUtilisateur("admin.dash@it.ma", "Chraibi", "Nadia",
+                Role.ADMIN, true);
+
+        Utilisateur linaUtilisateur = creerUtilisateur("lina.dash@it.ma", "Benali", "Lina", Role.ELEVE, true);
+        Utilisateur omarUtilisateur = creerUtilisateur("omar.dash@it.ma", "Idrissi", "Omar", Role.ELEVE, true);
+        Utilisateur salmaUtilisateur = creerUtilisateur("salma.dash@it.ma", "El Amrani", "Salma",
+                Role.ELEVE, true);
+        Utilisateur anasUtilisateur = creerUtilisateur("anas.dash@it.ma", "Lahlou", "Anas", Role.ELEVE, true);
+        Utilisateur hajarUtilisateur = creerUtilisateur("hajar.dash@it.ma", "Chraibi", "Hajar",
+                Role.ELEVE, true);
+        Eleve lina = creerEleve("Benali", "Lina", "R920000001", linaUtilisateur);
+        Eleve omar = creerEleve("Idrissi", "Omar", "R920000002", omarUtilisateur);
+        Eleve salma = creerEleve("El Amrani", "Salma", "R920000003", salmaUtilisateur);
+        Eleve anas = creerEleve("Lahlou", "Anas", "R920000004", anasUtilisateur);
+        Eleve hajar = creerEleve("Chraibi", "Hajar", "R920000005", hajarUtilisateur);
+
+        Inscription inscriptionLina = inscriptionRepository.save(new Inscription(lina, classe3ac2, annee,
+                LocalDate.of(2026, 12, 14), StatutInscription.VALIDEE));
+        inscriptionRepository.save(new Inscription(omar, classe3ac2, annee,
+                LocalDate.of(2026, 12, 13), StatutInscription.VALIDEE));
+        inscriptionRepository.save(new Inscription(salma, classe3ac2, annee,
+                LocalDate.of(2026, 12, 12), StatutInscription.EN_ATTENTE));
+        inscriptionRepository.save(new Inscription(anas, classe1ac1, annee,
+                LocalDate.of(2026, 12, 11), StatutInscription.INCOMPLET));
+        inscriptionRepository.save(new Inscription(hajar, classe1ac1, annee,
+                LocalDate.of(2026, 12, 10), StatutInscription.VALIDEE));
+
+        noteRepository.save(new Note(evaluation, inscriptionLina, new BigDecimal("15")));
+        absenceRepository.save(new Absence(lina, LocalDate.of(2026, 12, 14), DemiJournee.MATIN,
+                true, "Maladie"));
+
+        Utilisateur parentUtilisateur = creerUtilisateur("parent.dash@it.ma", "Benali", "Khalid",
+                Role.PARENT, true);
+        Parent parent = new Parent("Khalid Benali", "parent.dash@it.ma", parentUtilisateur);
+        parent.getEleves().add(lina);
+        parent.getEleves().add(omar);
+        parent.getEleves().add(salma);
+        parent.getEleves().add(hajar);
+        parentRepository.saveAndFlush(parent);
+
+        var resultat = mockMvc.perform(get("/admin").with(user(new ComptePrincipal(adminUtilisateur))))
+                .andExpect(status().isOk())
+                .andExpect(view().name("admin/tableau-de-bord"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("+2 par rapport à 2025-2026")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("2 niveaux")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("20,0 % des élèves")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("height:67%")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("height:100%")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        "2 notes manquantes en Mathématiques, 3AC-2")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("1 dossier sans parent associé")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        "Clôture de la saisie des notes le 23 janvier")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Lina Benali")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Omar Idrissi")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Salma El Amrani")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Anas Lahlou")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Dossier incomplet")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("Hajar Chraibi"))))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/admin/eleves\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("+ Nouvelle inscription")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Tout voir")))
+                .andReturn();
+
+        TableauBordAdminDto tableau = (TableauBordAdminDto) resultat.getModelAndView()
+                .getModel().get("tableauBord");
+        assertThat(tableau.getElevesInscrits()).isEqualTo(5);
+        assertThat(tableau.getEnseignants()).isEqualTo(1);
+        assertThat(tableau.getClasses()).isEqualTo(2);
+        assertThat(tableau.getAbsencesAujourdhui()).isEqualTo(1);
+        assertThat(tableau.getEffectifsNiveaux()).extracting(e -> e.getNiveau() + ":" + e.getEffectif())
+                .containsExactly("1AC:2", "3AC:3");
+        assertThat(tableau.getDernieresInscriptions()).hasSize(4);
+        assertThat(tableau.getDernieresInscriptions()).extracting(i -> i.getPrenom() + " " + i.getNom())
+                .containsExactly("Lina Benali", "Omar Idrissi", "Salma El Amrani", "Anas Lahlou");
+        assertThat(tableau.getAlertes()).hasSize(3);
     }
 
     private <T> List<T> executerEnParallele(int nombre, Callable<T> tache) throws Exception {

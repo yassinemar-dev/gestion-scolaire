@@ -86,6 +86,10 @@ public class InscriptionRecenteDto {
         };
     }
 
+    public String getLibelleStatutDashboard() {
+        return statut == StatutInscription.INCOMPLET ? "Dossier incomplet" : getLibelleStatut();
+    }
+
     public String getTypeBadge() {
         return switch (statut) {
             case VALIDEE -> "succes";

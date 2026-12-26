@@ -1,9 +1,9 @@
 # Rapport de tests automatisés
 
 Date d'exécution : **26/12/2026**  
-Commande de référence : `mvn clean verify`  
-Résultat final : **150 tests exécutés, 150 réussis, 0 échoué, 0 erreur, 0 ignoré — BUILD SUCCESS**  
-Seuil JaCoCo : **55 % de lignes** (couverture réelle : **59,58 %**).
+Commande de référence : `mvn clean verify`
+Résultat final : **170 tests exécutés, 170 réussis, 0 échoué, 0 erreur, 0 ignoré — BUILD SUCCESS**
+Seuil JaCoCo : **55 % de lignes** (couverture réelle : **62,93 %**).
 
 Les tests utilisent le profil Spring `test`. Aucun test ne se connecte à la base de
 démonstration locale : les tests web et unitaires n'ont pas de base, et les tests de
@@ -30,14 +30,14 @@ pas chargés et `app.demo.enabled=false` est actif.
 
 | # | Groupe | Quoi | Pourquoi | Comment | Outil | Tests | Réussis | Échoués | Ignorés |
 |---|---|---|---|---|---:|---:|---:|---:|
-| 1 | Unitaires | Règles métier, validation des notes, moyennes, inscriptions, élèves, CSV, BCrypt | Vérifier rapidement les règles sans base ni serveur | Objets réels + repositories mockés, `MockitoExtension` | JUnit Jupiter 6.1.3, Mockito 5.24.0, AssertJ | 74 | 74 | 0 | 0 |
-| 2 | Données | Contraintes SQL et requêtes des repositories | Vérifier le schéma Flyway et les requêtes JPQL sur un vrai MySQL | `@DataJpaTest`, `@AutoConfigureTestDatabase(NONE)`, conteneur MySQL Testcontainers | Spring Data JPA Test, Testcontainers 2.0.5, MySQL 8.4 | 21 | 21 | 0 | 0 |
-| 3 | Web et sécurité | Accès anonyme, rôles, CSRF, contrôleurs, PDF et pages | Vérifier le filtrage Spring Security et le comportement HTTP | `@WebMvcTest`, `MockMvc`, services mockés, `SecurityConfig` importée, `user()`/`csrf()` | Spring WebMVC Test, MockMvc, Spring Security Test 7.2.1 | 47 | 47 | 0 | 0 |
-| 4 | Intégration | Ajout → inscription, saisie → bulletin/PDF, rollback, double clic, 403 parent/enseignant, connexion BCrypt | Vérifier l'application complète et les transactions réelles | `@SpringBootTest`, `MockMvc`, services et repositories réels, MySQL Testcontainers | Spring Boot Test, MockMvc, Security Test, Testcontainers 2.0.5 | 8 | 8 | 0 | 0 |
-| 5 | Couverture | Mesure JaCoCo et contrôle de seuil | Garantir un niveau minimal de couverture à chaque `verify` | Agent JaCoCo + rapport + règle `LINE COVEREDRATIO ≥ 0.55` au phase `verify` | `jacoco-maven-plugin` 0.8.13 | — (mesure les 150 tests ci-dessus) | — | — | — |
-| | **Total des tests automatisés** | | | | | **150** | **150** | **0** | **0** |
+| 1 | Unitaires | Règles métier, validation des notes, moyennes, inscriptions, élèves, CSV, BCrypt, calculs du tableau de bord | Vérifier rapidement les règles sans base ni serveur | Objets réels + repositories mockés, `MockitoExtension` | JUnit Jupiter 6.1.3, Mockito 5.24.0, AssertJ | 88 | 88 | 0 | 0 |
+| 2 | Données | Contraintes SQL et requêtes des repositories, y compris les agrégats du tableau de bord | Vérifier le schéma Flyway et les requêtes JPQL sur un vrai MySQL | `@DataJpaTest`, `@AutoConfigureTestDatabase(NONE)`, conteneur MySQL Testcontainers | Spring Data JPA Test, Testcontainers 2.0.5, MySQL 8.4 | 24 | 24 | 0 | 0 |
+| 3 | Web et sécurité | Accès anonyme, rôles, CSRF, contrôleurs, PDF, pages et rendu du tableau de bord admin | Vérifier le filtrage Spring Security et le comportement HTTP | `@WebMvcTest`, `MockMvc`, services mockés, `SecurityConfig` importée, `user()`/`csrf()` | Spring WebMVC Test, MockMvc, Spring Security Test 7.2.1 | 49 | 49 | 0 | 0 |
+| 4 | Intégration | Ajout → inscription, saisie → bulletin/PDF, rollback, double clic, 403 parent/enseignant, connexion BCrypt, tableau de bord admin | Vérifier l'application complète et les transactions réelles | `@SpringBootTest`, `MockMvc`, services et repositories réels, MySQL Testcontainers | Spring Boot Test, MockMvc, Security Test, Testcontainers 2.0.5 | 9 | 9 | 0 | 0 |
+| 5 | Couverture | Mesure JaCoCo et contrôle de seuil | Garantir un niveau minimal de couverture à chaque `verify` | Agent JaCoCo + rapport + règle `LINE COVEREDRATIO ≥ 0.55` au phase `verify` | `jacoco-maven-plugin` 0.8.13 | — (mesure les 170 tests ci-dessus) | — | — | — |
+| | **Total des tests automatisés** | | | | | **170** | **170** | **0** | **0** |
 
-### Détail du groupe 1 — Unitaires (74 tests)
+### Détail du groupe 1 — Unitaires (88 tests)
 
 | Classe de test | Tests | Objet |
 |---|---:|---|
@@ -45,12 +45,13 @@ pas chargés et `app.demo.enabled=false` est actif.
 | `BulletinServiceTest` | 12 | Cas Lina `14,31`, pondération par évaluation et matière, note absente ignorée, matière sans note, classe sans note, coefficient nul, ex æquo, transféré exclu, accès élève/parent/enseignant, sélection admin |
 | `EleveServiceTest` | 12 | Validation date, Code Massar, e-mail parent, classe/année/niveau, sexe, ajout et création du compte parent, changement de classe avec notes |
 | `InscriptionServiceTest` | 11 | Création `VALIDEE`, `EN_ATTENTE`, `INCOMPLET` avec/sans parent, refus `VALIDEE`/`TRANSFERE`, changement de classe avec notes, paramètres obligatoires, page d'inscription |
+| `DashboardAdminServiceTest` | 14 | Indicateurs, effectifs par niveau, hauteurs du graphique, alertes, 4 dernières inscriptions, comparaison `+36` avec `1212`, comparaison masquée/invalide, baisse/stable, singulier, aucune donnée sans division par zéro, absence d'année active |
 | `CsvElevesServiceTest` | 4 | BOM UTF-8, en-tête, séparateurs, guillemets, sauts de ligne, neutralisation des formules |
 | `ComptesDemoInitializerTest` | 3 | Création des 4 comptes avec mot de passe haché, non-duplication, mot de passe vide refusé |
 | `UtilisateurDetailsServiceTest` | 2 | Chargement par e-mail (casse/espaces), compte inconnu |
 | `SecurityConfigTest` | 1 | Hachage BCrypt avec sel aléatoire et vérification `matches` |
 
-### Détail du groupe 2 — Données (21 tests)
+### Détail du groupe 2 — Données (24 tests)
 
 `DonneesJpaTest` vérifie sur MySQL 8.4 containerisé :
 
@@ -65,9 +66,12 @@ pas chargés et `app.demo.enabled=false` est actif.
   `compterLiensAvecEleve`, `trouverNomsParEleveIds`, enseignements accessibles/par
   classe/matières d'un enseignant, évaluations par classe/semestre, notes par
   évaluation/inscription/classe/semestre, appréciations, décisions, absences et séances,
-  ainsi que les méthodes simples des repositories de référence.
+  méthodes simples des repositories de référence ;
+- agrégats du tableau de bord : `compterClassesEtEffectifsParNiveau`,
+  `trouverEvaluationsAvecNotesManquantes` (hors `TRANSFERE`, semestre et date de référence)
+  et `compterInscriptionsSansParent`.
 
-### Détail du groupe 3 — Web et sécurité (47 tests)
+### Détail du groupe 3 — Web et sécurité (49 tests)
 
 `WebEtSecuriteTest` vérifie avec `MockMvc` :
 
@@ -83,9 +87,12 @@ pas chargés et `app.demo.enabled=false` est actif.
   conservée à l'écran ;
 - bulletin élève, sélection admin, bulletin admin, téléchargement PDF avec en-tête
   `Content-Disposition` et `Cache-Control: no-store`, bullets parent, page d'impression
-  autonome sans sidebar, 403 sur bulletin/PDF interdit.
+  autonome sans sidebar, 403 sur bulletin/PDF interdit ;
+- tableau de bord admin : vue `admin/tableau-de-bord`, indicateurs, comparaison `+36`,
+  graphique avec barre accentuée, alertes, dernières inscriptions, liens
+  `/admin/eleves`, `/admin/inscriptions`, `Tout voir`, et états vides/comparaison masquée.
 
-### Détail du groupe 4 — Intégration (8 tests)
+### Détail du groupe 4 — Intégration (9 tests)
 
 `IntegrationTest` vérifie sur l'application complète et MySQL Testcontainers :
 
@@ -106,7 +113,10 @@ pas chargés et `app.demo.enabled=false` est actif.
    200 sur sa classe, et 403 sur `/admin/bulletins` ;
 8. connexion réelle par `POST /login` avec mots de passe BCrypt et redirection vers
    `/admin`, `/enseignant`, `/eleve`, `/parent` ; mauvais mot de passe redirigé vers
-   `/login?error`.
+   `/login?error` ;
+9. tableau de bord admin sur données réelles : 5 inscriptions, 2 niveaux, 1 absence,
+   2 notes manquantes, 1 dossier sans parent, clôture au 23 janvier, 4 dernières
+   inscriptions (la 5e est exclue) et liens.
 
 ## 2. Cas importants et résultats observés
 
@@ -140,28 +150,36 @@ pas chargés et `app.demo.enabled=false` est actif.
 | Double clic sur une inscription (2 threads) | 1 création, 1 refus propre | 1 succès, 1 refus métier, 1 inscription `VALIDEE` | `IntegrationTest` |
 | Saisie → bulletin → PDF | Notes enregistrées, bulletin calculé, PDF téléchargeable | `15,50`, `1er / 2`, `12,8`, `10 – 15,5` ; PDF `%PDF` valide | `IntegrationTest` |
 | Connexion réelle BCrypt | Redirection vers l'espace du rôle | `/admin`, `/enseignant`, `/eleve`, `/parent` ; erreur vers `/login?error` | `IntegrationTest` |
+| Tableau de bord — configuration de démo `1212` | `1 248` élèves, `+36 par rapport à 2025-2026`, `74`, `38`, `41`, `3,3 % des élèves`, 6 niveaux | Tous les indicateurs calculés conformes, effectifs `210, 225, 198, 205, 214, 196`, hauteurs `93, 100, 88, 91, 95, 87 %` | `DashboardAdminServiceTest`, `WebEtSecuriteTest` |
+| Tableau de bord — comparaison sans valeur ou invalide | Comparaison masquée | `comparaisonEleves=null`, `tendanceEleves=null`, bloc absent du HTML | `DashboardAdminServiceTest`, `WebEtSecuriteTest` |
+| Tableau de bord — alertes de démo | `12 notes manquantes en Physique-Chimie, 2AC-1`, `3 dossiers sans parent associé`, clôture le `23 janvier` | 3 alertes avec types `attention`, `danger`, `neutre` et textes exacts | `DashboardAdminServiceTest`, `IntegrationTest` |
+| Tableau de bord — alertes sans données | Aucune alerte, aucun message d'erreur | Liste vide, HTML « Aucune alerte à signaler. » | `DashboardAdminServiceTest`, `WebEtSecuriteTest` |
+| Tableau de bord — 4 dernières inscriptions | 4 lignes triées par date desc, `INCOMPLET` affiché `Dossier incomplet` | Salma, Mehdi, Hajar, Anas ; 5e exclue en intégration | `DashboardAdminServiceTest`, `IntegrationTest` |
+| Tableau de bord — base vide | `0` partout, aucune division par zéro | `0`, `0,0 % des élèves`, aucun niveau, aucune alerte, aucune inscription | `DashboardAdminServiceTest` |
 
 ## 3. Couverture JaCoCo par package
 
 Rapport généré par `mvn clean verify` dans `target/site/jacoco/index.html` et
-`target/site/jacoco/jacoco.csv` (84 classes analysées).
+`target/site/jacoco/jacoco.csv` (88 classes analysées).
 
 | Package | Lignes couvertes / totales | Lignes | Branches | Instructions | Méthodes |
 |---|---:|---:|---:|---:|---:|
 | `com.gestionscolaire` | 1 / 3 | 33,33 % | 0,00 % (0/0) | 37,50 % | 50,00 % |
 | `com.gestionscolaire.config` | 49 / 604 | 8,11 % | 2,15 % (6/279) | 4,93 % | 23,08 % |
-| `com.gestionscolaire.controller` | 185 / 210 | 88,10 % | 68,75 % (33/48) | 86,00 % | 89,74 % |
-| `com.gestionscolaire.dto` | 315 / 371 | 84,91 % | 47,50 % (19/40) | 84,68 % | 80,69 % |
+| `com.gestionscolaire.controller` | 193 / 218 | 88,53 % | 68,75 % (33/48) | 86,53 % | 89,74 % |
+| `com.gestionscolaire.dto` | 387 / 430 | 90,00 % | 64,29 % (27/42) | 89,94 % | 86,21 % |
 | `com.gestionscolaire.entity` | 220 / 395 | 55,70 % | 0,00 % (0/0) | 61,26 % | 48,50 % |
 | `com.gestionscolaire.exception` | 6 / 6 | 100,00 % | 0,00 % (0/0) | 100,00 % | 100,00 % |
 | `com.gestionscolaire.mapper` | 1 / 31 | 3,23 % | 0,00 % (0/12) | 3,26 % | 14,29 % |
-| `com.gestionscolaire.service` | 706 / 869 | 81,24 % | 75,74 % (281/371) | 80,29 % | 78,46 % |
-| **Total** | **1 483 / 2 489** | **59,58 %** | **45,20 % (339/750)** | **47,67 %** | **65,20 %** |
+| `com.gestionscolaire.service` | 837 / 1 005 | 83,28 % | 77,05 % (329/427) | 82,53 % | 80,42 % |
+| **Total** | **1 694 / 2 692** | **62,93 %** | **48,89 % (395/808)** | **51,03 %** | **68,44 %** |
 
 Le package `config` est bas principalement parce que `DonneesDemoInitializer` (542 lignes)
 n'est jamais exécuté en profil `test` : les tests ne doivent pas toucher ni générer les
 données de démonstration. Le contrôle `verify` exige `LINE COVEREDRATIO ≥ 0,55` pour le
-bundle ; il est satisfait avec 59,58 %.
+bundle ; il est satisfait avec 62,93 %. Les nouvelles classes du tableau de bord sont
+couvertes à 96,32 % pour `DashboardAdminService`, 100 % pour `TableauDeBordController` et
+les trois nouveaux DTO.
 
 ## 4. Bugs trouvés et corrections
 
@@ -181,7 +199,10 @@ bundle ; il est satisfait avec 59,58 %.
   `new NomParent(texte.substring(0, espace), texte.substring(espace + 1))` — une ligne
   dans `src/main/java/com/gestionscolaire/service/EleveService.java`.
 - **Vérification** : le test unitaire et le test d'intégration passent sans modification
-  de leurs assertions `nom`/`prenom` ; les 150 tests sont verts.
+  de leurs assertions `nom`/`prenom` ; les 170 tests sont verts.
+
+Aucun nouveau bug applicatif n'a été révélé par les tests du tableau de bord
+administrateur.
 
 ### Ajustements de tests (pas des bugs applicatifs)
 
@@ -198,7 +219,11 @@ suite, sans modifier le code applicatif et sans assouplir d'assertion métier :
 - redirection anonyme attendue exactement vers `/login` ;
 - lectures paresseuses dans un test d'intégration rechargées par identifiant ;
 - message d'inscription attendu « validée » lorsqu'une inscription `EN_ATTENTE` existait
-  déjà (et non « créée et validée »).
+  déjà (et non « créée et validée ») ;
+- apostrophe HTML échappée (`&#39;`) et identifiant de l'année de test pour le tableau de
+  bord ;
+- attente de comparaison du tableau de bord corrigée quand l'année de test n'a pas
+  d'identifiant (le total devenait 0).
 
 Aucun test n'a été changé pour faire passer le bug de nommage du parent : c'est le
 service qui a été corrigé dans le commit `fix:` séparé.
@@ -212,7 +237,7 @@ service qui a été corrigé dans le commit `fix:` séparé.
 - Le JavaScript navigateur : compteur/moyenne en direct, confirmations de changement de
   sélection et de vidage, blocage du double envoi, lancement de l'impression.
 - Le rendu visuel et responsive (comparaison pixel, 1600×1000/1086, petits écrans,
-  navigateurs autres que Chrome).
+  navigateurs autres que Chrome), y compris le rendu du graphique du tableau de bord.
 - Le rendu graphique du PDF et le nombre de pages contrôlé automatiquement : les tests
   d'intégration vérifient l'en-tête, le type MIME et la signature `%PDF` ; la mise en page
   A4, les polices embarquées et les accents ont été contrôlés manuellement.
@@ -222,13 +247,17 @@ service qui a été corrigé dans le commit `fix:` séparé.
 - Les branches `DataIntegrityViolationException`/`ConcurrencyFailureException` du
   contrôleur d'inscription, les messages, la réinitialisation de mot de passe, la
   limitation de tentatives, les en-têtes de sécurité avancés et les tests de charge.
-- Les écrans non encore développés (tableaux de bord définitifs, messagerie) et les
-  entités `Message`/`Seance` au-delà des requêtes et contraintes testées.
+- Les écrans non encore développés (tableaux de bord définitifs enseignant, élève, parent,
+  messagerie) et les entités `Message`/`Seance` au-delà des requêtes et contraintes
+  testées.
+- La valeur `app.demo.effectif-2025-2026=1212` est une valeur de démonstration : la base
+  ne contient qu'une seule année scolaire. Le cas « sans valeur » est testé, mais aucune
+  donnée réelle 2025-2026 n'existe en base.
 
 ## 6. Vérifications manuelles des étapes précédentes (hors tests automatisés)
 
-Ces vérifications ont été faites à la main lors des étapes 8 et 9 ; elles ne sont **pas**
-comptées dans les 150 tests automatisés.
+Ces vérifications ont été faites à la main lors des étapes 8, 9 et 10 ; elles ne sont
+**pas** comptées dans les 170 tests automatisés.
 
 - **Étape 8 — saisie des notes (écran 07)** :
   - requêtes HTTP réelles avec comptes admin/enseignant/élève/parent/anonyme ; 403 sur
@@ -252,6 +281,25 @@ comptées dans les 150 tests automatisés.
     (contrôle d'appartenance), 3 pour une sélection admin ou parent ;
   - cas limites manuels : matière sans note (`–` + provisoire), classe sans note, ex æquo,
     note absente ignorée ; restauration finale des données de démo.
+- **Étape 10 — tableau de bord administrateur (écran 02)** :
+  - comparaison visuelle 1600×1000 avec la maquette 02 : cartes KPI, graphique, alertes,
+    tableau des 4 dernières inscriptions, boutons et liens ;
+  - valeurs réelles de la base : `1 248` élèves, `74` enseignants, `38` classes, `41`
+    absences le 14/12/2026 (`3,3 % des élèves`), effectifs `210 / 225 / 198 / 205 / 214 /
+    196`, alerte `12 notes manquantes en Physique-Chimie, 2AC-1`, `3 dossiers sans parent
+    associé`, clôture le `23 janvier` ;
+  - comparaison `+36 par rapport à 2025-2026` obtenue avec la valeur de démo `1212`
+    (`app.demo.effectif-2025-2026` dans `application-dev.yml`) ; valeur absente testée
+    pour masquer la comparaison ;
+  - les 4 dernières inscriptions sont Salma El Amrani, Mehdi Bennani, Hajar Chraibi et
+    Anas Lahlou, avec les dates et statuts de la maquette (`Dossier incomplet` pour Anas) ;
+  - liens vérifiés : `Voir les élèves` → `/admin/eleves`, `+ Nouvelle inscription` →
+    `/admin/inscriptions`, `Tout voir` → `/admin/inscriptions` ;
+  - comptage SQL réel sur `GET /admin` avec journal Hibernate : **7 requêtes** constantes
+    (année active, enseignants, classes/effectifs par niveau, absences, évaluation avec
+    notes manquantes, inscriptions sans parent, 4 dernières inscriptions), aucune requête
+    par niveau ou par ligne ;
+  - application arrêtée après comparaison, base de démo intacte.
 - Les tests automatisés ci-dessus reprennent plusieurs de ces règles, mais les contrôles
   visuels, PDF/image et navigateur restent des vérifications manuelles séparées.
 
@@ -267,4 +315,5 @@ d041ffb test: tests unitaires regles metier, notes, moyennes et inscriptions
 ```
 
 Le rapport lui-même est ajouté par un commit `docs:` distinct. Aucun `git push` n'a été
-effectué.
+effectué. Les tests du tableau de bord administrateur ont été ajoutés à l'étape 10 sur la
+branche `feature/dashboard-admin`.
