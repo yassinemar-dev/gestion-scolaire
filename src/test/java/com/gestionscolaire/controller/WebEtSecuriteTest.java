@@ -151,10 +151,10 @@ class WebEtSecuriteTest {
     private TableauBordEnseignantDto tableauBordEnseignantDto() {
         return new TableauBordEnseignantDto(
                 "Lundi 14 décembre 2026 · Mathématiques",
-                4L, "4", "2AC-1, 2AC-3, 3AC-2, TC-3",
+                4L, "4", "3AC-2, 2AC-1, 2AC-3, TC-3",
                 128L, "128",
                 3L, "3", "Devoir n°2 en cours", "baisse",
-                "12,3", "0,4 vs devoir n°1", "hausse",
+                "12,3", "Stable vs devoir n°1", "stable",
                 "3 séances",
                 List.of(
                         new SeanceJourDto(1L, "08:30–09:30", "3AC-2", "Salle 12"),
@@ -163,9 +163,9 @@ class WebEtSecuriteTest {
                 "Saisie des notes – Devoir n°2",
                 "/enseignant/notes?classe=15&matiere=1&evaluation=254",
                 List.of(
+                        new ProgressionClasseDto(15L, "3AC-2", 1L, "Mathématiques", 254L, 24, 32, 75, "encours"),
                         new ProgressionClasseDto(7L, "2AC-1", 1L, "Mathématiques", 110L, 34, 34, 100, "termine"),
                         new ProgressionClasseDto(9L, "2AC-3", 1L, "Mathématiques", 146L, 13, 33, 39, "faible"),
-                        new ProgressionClasseDto(15L, "3AC-2", 1L, "Mathématiques", 254L, 24, 32, 75, "encours"),
                         new ProgressionClasseDto(22L, "TC-3", 1L, "Mathématiques", 380L, 0, 29, 0, "vide"))
         );
     }
@@ -314,7 +314,7 @@ class WebEtSecuriteTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Évaluations à saisir")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Devoir n°2 en cours")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("12,3")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("0,4 vs devoir n°1")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Stable vs devoir n°1")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Emploi du temps du jour")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("3 séances")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("08:30–09:30")))

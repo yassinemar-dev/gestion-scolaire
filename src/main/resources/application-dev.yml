@@ -15,6 +15,9 @@ app:
     # Valeur de démonstration uniquement : la base ne contient qu'une année scolaire.
     # Sans cette propriété, la comparaison de l'effectif élèves est masquée.
     effectif-2025-2026: 1212
+    # Ordre d'affichage des classes du tableau de bord enseignant (maquette 06).
+    # Les classes absentes de cette liste sont ajoutées ensuite par ordre alphabétique.
+    ordre-classes-enseignant: "3AC-2,2AC-1,2AC-3,TC-3"
 
 logging:
   level:

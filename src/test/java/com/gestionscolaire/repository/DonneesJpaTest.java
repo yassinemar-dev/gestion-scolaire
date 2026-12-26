@@ -642,31 +642,34 @@ class DonneesJpaTest extends AbstractMySqlTest {
     }
 
     @Test
-    void compter_et_sommer_notes_par_evaluation_enseignant_hors_transferes() {
-        List<Object[]> lignes = noteRepository.compterEtSommerParEvaluationEnseignant(
+    void trouver_notes_par_evaluation_et_inscription_enseignant_hors_transferes() {
+        List<Object[]> lignes = noteRepository.trouverNotesParEvaluationEtInscriptionEnseignant(
                 annee.getId(), enseignant.getId(), 1, StatutInscription.TRANSFERE);
-        Map<Long, Object[]> parEvaluation = new HashMap<>();
+        Map<String, BigDecimal> parEvaluationEtInscription = new HashMap<>();
         for (Object[] ligne : lignes) {
-            parEvaluation.put(((Number) ligne[0]).longValue(), ligne);
+            parEvaluationEtInscription.put(
+                    ((Number) ligne[0]).longValue() + "/" + ((Number) ligne[1]).longValue(),
+                    ((BigDecimal) ligne[2]).stripTrailingZeros());
         }
 
-        assertThat(parEvaluation).hasSize(3);
-        Object[] devoir1 = parEvaluation.get(math3ac2Devoir1.getId());
-        assertThat(((Number) devoir1[1]).longValue()).isEqualTo(2L);
-        assertThat((BigDecimal) devoir1[2]).isEqualByComparingTo("33");
-        Object[] devoir2 = parEvaluation.get(math3ac2Devoir2.getId());
-        assertThat(((Number) devoir2[1]).longValue()).isEqualTo(2L);
-        assertThat((BigDecimal) devoir2[2]).isEqualByComparingTo("27");
-        Object[] maths1ac1 = parEvaluation.get(math1ac1Devoir1.getId());
-        assertThat(((Number) maths1ac1[1]).longValue()).isEqualTo(1L);
-        assertThat((BigDecimal) maths1ac1[2]).isEqualByComparingTo("13");
+        assertThat(parEvaluationEtInscription).hasSize(5)
+                .containsEntry(math3ac2Devoir1.getId() + "/" + inscriptionLina.getId(), new BigDecimal("16"))
+                .containsEntry(math3ac2Devoir1.getId() + "/" + inscriptionOmar.getId(), new BigDecimal("17"))
+                .containsEntry(math3ac2Devoir2.getId() + "/" + inscriptionLina.getId(), new BigDecimal("15"))
+                .containsEntry(math3ac2Devoir2.getId() + "/" + inscriptionOmar.getId(), new BigDecimal("12"))
+                .containsEntry(math1ac1Devoir1.getId() + "/" + inscriptionAdam.getId(), new BigDecimal("13"));
+        assertThat(parEvaluationEtInscription).doesNotContainKeys(
+                math3ac2Devoir1.getId() + "/" + inscriptionTransferee.getId(),
+                pc3ac2Devoir1.getId() + "/" + inscriptionLina.getId(),
+                math3ac2Semestre2.getId() + "/" + inscriptionLina.getId());
 
-        List<Object[]> autres = noteRepository.compterEtSommerParEvaluationEnseignant(
+        List<Object[]> autres = noteRepository.trouverNotesParEvaluationEtInscriptionEnseignant(
                 annee.getId(), enseignant2.getId(), 1, StatutInscription.TRANSFERE);
         assertThat(autres).hasSize(1);
-        assertThat(((Number) autres.get(0)[1]).longValue()).isEqualTo(1L);
+        assertThat(((Number) autres.get(0)[0]).longValue()).isEqualTo(pc3ac2Devoir1.getId());
+        assertThat(((Number) autres.get(0)[1]).longValue()).isEqualTo(inscriptionLina.getId());
         assertThat((BigDecimal) autres.get(0)[2]).isEqualByComparingTo("14");
-        assertThat(noteRepository.compterEtSommerParEvaluationEnseignant(
+        assertThat(noteRepository.trouverNotesParEvaluationEtInscriptionEnseignant(
                 anneePrecedente.getId(), enseignant.getId(), 1, StatutInscription.TRANSFERE)).isEmpty();
     }
 

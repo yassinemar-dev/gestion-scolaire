@@ -298,30 +298,36 @@ ne sont jamais recréées si des élèves existent déjà. Pour les régénérer
 - En-tête : « Bonjour » suivi du prénom et sous-titre `Lundi 14 décembre 2026 ·
   Mathématiques` (date de démo et matières de l'enseignant).
 - Indicateurs calculés à partir de la base :
-  - **Mes classes** : `4` avec la liste `2AC-1, 2AC-3, 3AC-2, TC-3` ;
+  - **Mes classes** : `4` avec la liste `3AC-2, 2AC-1, 2AC-3, TC-3` ;
   - **Élèves suivis** : `128`, somme des effectifs non `TRANSFERE` de ses classes ;
   - **Évaluations à saisir** : `3`, toutes les évaluations dont la date est antérieure ou
     égale à la date de démo et dont les notes sont incomplètes (une évaluation par
     classe), avec le sous-titre rouge `Devoir n°2 en cours` ;
   - **Moyenne générale** : `12,3`, moyenne des notes de la dernière évaluation de chaque
-    classe comparée à l'évaluation précédente, affichée `0,4 vs devoir n°1` avec une
-    tendance à la hausse (ou en baisse / stable, ou `–` sans note).
+    classe. La tendance comparée à l'évaluation précédente porte sur les **mêmes élèves**
+    (ceux qui ont une note aux deux évaluations, appariés par inscription) : `Stable vs
+    devoir n°1` en démo, les 71 élèves notés aux deux devoirs ayant la même moyenne
+    (`12,33`). L'indication reste `–` sans note, ou exprime la hausse/baisse/stable
+    arrondie à une décimale.
 - **Emploi du temps du jour** : séances de l'enseignant pour le jour de la date de démo
   (`Lundi`), triées par heure de début : `08:30–09:30` 3AC-2 Salle 12,
   `10:30–12:30` 2AC-1 Salle 07, `14:30–15:30` TC-3 Salle 21.
 - **Saisie des notes – Devoir n°2** : pour chaque classe, notes saisies / effectif et
   barre de progression colorée (100 % vert, 50–99 % teal, 1–49 % orange, 0 % piste vide).
-  En démo : 2AC-1 `34/34`, 2AC-3 `13/33`, 3AC-2 `24/32`, TC-3 `0/29`, dans l'ordre des
-  classes issu de la base.
+  En démo, dans l'ordre de la maquette 06 : 3AC-2 `24/32`, 2AC-1 `34/34`, 2AC-3 `13/33`,
+  TC-3 `0/29`. Cet ordre est configuré pour la démo par
+  `app.demo.ordre-classes-enseignant: "3AC-2,2AC-1,2AC-3,TC-3"` ; sans cette propriété,
+  les classes sont ajoutées par ordre alphabétique.
 - Le lien **Saisir** cible la dernière évaluation incomplète la plus avancée :
   `/enseignant/notes?classe=15&matiere=1&evaluation=254` (3AC-2, Mathématiques,
   Devoir n°2).
 - Écarts avec la maquette 06 : `3` évaluations à saisir au lieu de `2` (exigence
-  explicite), moyenne `12,3` calculée depuis les notes réelles au lieu de `12,9`, ordre
-  des classes de la base et recherche globale absente de la topbar enseignant selon la
-  règle existante.
+  explicite), moyenne `12,3` calculée depuis les notes réelles au lieu de `12,9`,
+  recherche globale absente de la topbar enseignant selon la règle existante.
 - 7 requêtes SQL pour le tableau de bord, 9 au total pour `GET /enseignant` avec les
-  2 requêtes du profil de la topbar ; aucune requête par classe ou par séance.
+  2 requêtes du profil de la topbar ; aucune requête par classe ou par séance. Les notes
+  de l'enseignant sont chargées en une requête détaillée par évaluation et inscription,
+  ce qui permet d'apparier exactement les élèves dans la tendance.
 
 ## Base de données
 
@@ -344,7 +350,7 @@ ne sont jamais recréées si des élèves existent déjà. Pour les régénérer
 
 | Profil | Usage | Particularités |
 |---|---|---|
-| `dev` | Développement local (défaut) | Cache Thymeleaf désactivé, logs `DEBUG`, comptes et données de démo créés, date de démo `14/12/2026`, année `2026-2027`, semestre 1, effectif de démo 2025-2026 `1212` |
+| `dev` | Développement local (défaut) | Cache Thymeleaf désactivé, logs `DEBUG`, comptes et données de démo créés, date de démo `14/12/2026`, année `2026-2027`, semestre 1, effectif de démo 2025-2026 `1212`, ordre des classes enseignant de la maquette 06 |
 | `test` | Tests automatisés (`mvn verify`) | Cache activé, logs réduits, données de démo désactivées, MySQL 8.4 Testcontainers |
 
 Pour changer de profil : `SPRING_PROFILES_ACTIVE=test mvn spring-boot:run`.

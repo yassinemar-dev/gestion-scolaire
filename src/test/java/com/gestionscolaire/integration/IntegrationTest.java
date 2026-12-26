@@ -672,7 +672,7 @@ class IntegrationTest extends AbstractMySqlTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString(
                         "Lundi 14 décembre 2026 · Mathématiques")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Devoir n°2 en cours")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("3,0 vs devoir n°1")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("4,0 vs devoir n°1")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("2 séances")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Salle 12")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Salle 21")))
@@ -694,7 +694,7 @@ class IntegrationTest extends AbstractMySqlTest {
         assertThat(tableau.getEvaluationsASaisir()).isEqualTo(1);
         assertThat(tableau.getSousTitreEvaluations()).isEqualTo("Devoir n°2 en cours");
         assertThat(tableau.getMoyenneGenerale()).isEqualTo("14,0");
-        assertThat(tableau.getComparaisonMoyenne()).isEqualTo("3,0 vs devoir n°1");
+        assertThat(tableau.getComparaisonMoyenne()).isEqualTo("4,0 vs devoir n°1");
         assertThat(tableau.getTendanceMoyenne()).isEqualTo("hausse");
         assertThat(tableau.getTitreProgression()).isEqualTo("Saisie des notes – Devoir n°2");
         assertThat(tableau.getUrlSaisir()).isEqualTo("/enseignant/notes?classe=" + classeKarim.getId()
