@@ -1,7 +1,12 @@
 package com.gestionscolaire.repository;
 
 import com.gestionscolaire.entity.Inscription;
+import com.gestionscolaire.entity.StatutInscription;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
@@ -13,4 +18,55 @@ public interface InscriptionRepository extends JpaRepository<Inscription, Long> 
     List<Inscription> findByClasseIdAndAnneeScolaireIdOrderByIdAsc(Long classeId, Long anneeScolaireId);
 
     List<Inscription> findByAnneeScolaireId(Long anneeScolaireId);
+
+    long countByAnneeScolaireId(Long anneeScolaireId);
+
+    @Query(value = """
+            select i from Inscription i
+            join fetch i.eleve e
+            join fetch i.classe c
+            where i.anneeScolaire.id = :anneeId
+              and (:classeId is null or c.id = :classeId)
+              and (:statut is null or i.statut = :statut)
+              and (:q is null
+                   or lower(e.nom) like lower(concat('%', :q, '%'))
+                   or lower(e.prenom) like lower(concat('%', :q, '%'))
+                   or lower(e.codeMassar) like lower(concat('%', :q, '%')))
+            order by e.id asc
+            """,
+            countQuery = """
+            select count(i) from Inscription i
+            join i.eleve e
+            join i.classe c
+            where i.anneeScolaire.id = :anneeId
+              and (:classeId is null or c.id = :classeId)
+              and (:statut is null or i.statut = :statut)
+              and (:q is null
+                   or lower(e.nom) like lower(concat('%', :q, '%'))
+                   or lower(e.prenom) like lower(concat('%', :q, '%'))
+                   or lower(e.codeMassar) like lower(concat('%', :q, '%')))
+            """)
+    Page<Inscription> rechercherEleves(@Param("anneeId") Long anneeId,
+                                       @Param("q") String q,
+                                       @Param("classeId") Long classeId,
+                                       @Param("statut") StatutInscription statut,
+                                       Pageable pageable);
+
+    @Query("""
+            select i from Inscription i
+            join fetch i.eleve e
+            join fetch i.classe c
+            where i.anneeScolaire.id = :anneeId
+              and (:classeId is null or c.id = :classeId)
+              and (:statut is null or i.statut = :statut)
+              and (:q is null
+                   or lower(e.nom) like lower(concat('%', :q, '%'))
+                   or lower(e.prenom) like lower(concat('%', :q, '%'))
+                   or lower(e.codeMassar) like lower(concat('%', :q, '%')))
+            order by e.id asc
+            """)
+    List<Inscription> rechercherTousEleves(@Param("anneeId") Long anneeId,
+                                           @Param("q") String q,
+                                           @Param("classeId") Long classeId,
+                                           @Param("statut") StatutInscription statut);
 }

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/gabarit :: head(${titre})}"></head>
+<body class="app-body">
+
+<aside th:replace="~{fragments/gabarit :: sidebar(${role}, ${active})}"></aside>
+
+<div class="app-contenu">
+    <header th:replace="~{fragments/gabarit :: topbar(${role}, ${filAriane}, ${recherche}, ${utilisateur})}"></header>
+
+    <main class="app-page">
+        <div class="entete-page">
+            <div>
+                <h1 class="titre-page">Élèves</h1>
+                <p class="sous-titre-page">
+                    <span th:text="${liste.totalInscritsFormate}">1 248</span> élèves · Année
+                    <span th:text="${liste.anneeLibelle}">2026-2027</span>
+                </p>
+            </div>
+            <div class="actions-page">
+                <a class="bouton-admin"
+                   th:href="@{/admin/eleves/export(q=${liste.q}, classe=${liste.classeId}, statut=${liste.statutCode})}">Exporter</a>
+                <button type="button" class="bouton-admin bouton-admin--primaire" disabled
+                        title="Disponible à l'étape 6">+ Ajouter un élève</button>
+            </div>
+        </div>
+
+        <section class="carte-liste" aria-label="Liste des élèves">
+            <form class="filtres-eleves" method="get" th:action="@{/admin/eleves}" role="search">
+                <label class="visually-hidden" for="filtre-q">Nom, prénom ou code Massar</label>
+                <input id="filtre-q" type="search" name="q" class="champ-filtre champ-filtre--recherche"
+                       th:value="${liste.q}" placeholder="Nom, prénom ou code Massar" autocomplete="off">
+
+                <label class="visually-hidden" for="filtre-classe">Filtrer par classe</label>
+                <select id="filtre-classe" name="classe" class="champ-filtre champ-filtre--select"
+                        data-filtre-auto aria-label="Filtrer par classe">
+                    <option value="">Toutes les classes</option>
+                    <option th:each="option : ${liste.classes}"
+                            th:value="${option.id}" th:text="${option.nom}"
+                            th:selected="${option.id == liste.classeId}">3AC-2</option>
+                </select>
+
+                <label class="visually-hidden" for="filtre-statut">Filtrer par statut</label>
+                <select id="filtre-statut" name="statut" class="champ-filtre champ-filtre--select"
+                        data-filtre-auto aria-label="Filtrer par statut">
+                    <option value="">Tous les statuts</option>
+                    <option th:each="option : ${liste.statuts}"
+                            th:value="${option.valeur}" th:text="${option.libelle}"
+                            th:selected="${option.valeur == liste.statutCode}">Inscrit</option>
+                </select>
+
+                <button type="submit" class="visually-hidden">Rechercher</button>
+            </form>
+
+            <div class="tableau-eleves__conteneur">
+                <table class="tableau-eleves">
+                    <colgroup>
+                        <col class="col-eleve">
+                        <col class="col-classe">
+                        <col class="col-parent">
+                        <col class="col-statut">
+                        <col class="col-action">
+                    </colgroup>
+                    <thead>
+                    <tr>
+                        <th scope="col">Élève</th>
+                        <th scope="col">Classe</th>
+                        <th scope="col">Parent / tuteur</th>
+                        <th scope="col">Statut</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(liste.eleves)}">
+                        <td colspan="5" class="tableau-eleves__vide">Aucun élève ne correspond à votre recherche.</td>
+                    </tr>
+                    <tr th:each="eleve : ${liste.eleves}">
+                        <td>
+                            <div class="cellule-eleve">
+                                <span th:replace="~{fragments/gabarit :: avatar(${eleve.initiales}, ${eleve.couleurAvatar})}"></span>
+                                <span class="cellule-eleve__texte">
+                                    <span class="cellule-eleve__nom" th:text="${eleve.prenom + ' ' + eleve.nom}">Lina Benali</span>
+                                    <span class="cellule-eleve__code" th:text="${eleve.codeMassar}">R132056718</span>
+                                </span>
+                            </div>
+                        </td>
+                        <td th:text="${eleve.classe}">3AC-2</td>
+                        <td th:text="${eleve.parentNomComplet != null ? eleve.parentNomComplet : '—'}">Khalid Benali</td>
+                        <td>
+                            <span th:replace="~{fragments/gabarit :: badge(${eleve.typeBadge}, ${eleve.libelleStatut})}"></span>
+                        </td>
+                        <td class="cellule-action">
+                            <span class="action-liste est-desactive" aria-disabled="true"
+                                  title="Modification disponible à l'étape 6">Modifier</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <footer class="pied-liste">
+                <p class="pied-liste__compteur">
+                    Affichage <span th:text="${liste.debutFormate}">1</span>–<span th:text="${liste.finFormate}">10</span>
+                    sur <span th:text="${liste.totalElementsFormate}">1 248</span>
+                </p>
+
+                <nav class="pagination" aria-label="Pagination des élèves"
+                     th:if="${!#lists.isEmpty(liste.pagination)}">
+                    <th:block th:each="element : ${liste.pagination}">
+                        <span th:if="${element.ellipse}" class="pagination__ellipse" aria-hidden="true">…</span>
+                        <a th:unless="${element.ellipse}" class="pagination__lien"
+                           th:classappend="${element.numero == liste.page + 1 ? 'est-actif' : ''}"
+                           th:href="@{/admin/eleves(page=${element.numero - 1}, q=${liste.q}, classe=${liste.classeId}, statut=${liste.statutCode})}"
+                           th:attr="aria-current=${element.numero == liste.page + 1 ? 'page' : null}"
+                           th:text="${element.numero}">1</a>
+                    </th:block>
+                </nav>
+            </footer>
+        </section>
+    </main>
+</div>
+
+</body>
+</html>

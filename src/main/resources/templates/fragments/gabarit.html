@@ -14,7 +14,8 @@
 
 <!-- ===================== Sidebar ===================== -->
 <aside th:fragment="sidebar(role, active)" class="app-sidebar">
-    <a class="marque" th:href="@{/dashboard}" aria-label="Lycée Ibn Khaldoun - Tableau de bord">
+    <a class="marque" th:href="${role == 'ADMIN' ? '/admin' : (role == 'ENSEIGNANT' ? '/enseignant' : (role == 'ELEVE' ? '/eleve' : '/parent'))}"
+       aria-label="Lycée Ibn Khaldoun - Tableau de bord">
         <span class="logo-ik" aria-hidden="true">IK</span>
         <span class="marque__texte">
             <strong>Lycée Ibn Khaldoun</strong>
@@ -25,7 +26,7 @@
     <p class="sidebar__section">Navigation</p>
 
     <nav class="sidebar__nav" aria-label="Navigation principale">
-        <a class="sidebar__lien" th:href="@{/dashboard}"
+        <a class="sidebar__lien" th:href="${role == 'ADMIN' ? '/admin' : (role == 'ENSEIGNANT' ? '/enseignant' : (role == 'ELEVE' ? '/eleve' : '/parent'))}"
            th:classappend="${active == 'dashboard' ? 'est-actif' : ''}">
             <svg class="icone" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M3 10.5 12 3l9 7.5"/>
@@ -35,7 +36,7 @@
             <span>Tableau de bord</span>
         </a>
 
-        <a th:if="${role == 'ADMIN'}" class="sidebar__lien" th:href="@{/eleves}"
+        <a th:if="${role == 'ADMIN'}" class="sidebar__lien" th:href="@{/admin/eleves}"
            th:classappend="${active == 'eleves' ? 'est-actif' : ''}">
             <svg class="icone" viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="9" cy="8" r="3.2"/>
@@ -46,7 +47,7 @@
             <span>Élèves</span>
         </a>
 
-        <a th:if="${role == 'ADMIN'}" class="sidebar__lien" th:href="@{/inscriptions}"
+        <a th:if="${role == 'ADMIN'}" class="sidebar__lien" th:href="@{/admin/inscriptions}"
            th:classappend="${active == 'inscriptions' ? 'est-actif' : ''}">
             <svg class="icone" viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="5" y="4" width="14" height="17" rx="2"/>
@@ -56,7 +57,7 @@
             <span>Inscriptions</span>
         </a>
 
-        <a th:if="${role == 'ADMIN'}" class="sidebar__lien" th:href="@{/notes}"
+        <a th:if="${role == 'ADMIN'}" class="sidebar__lien" th:href="@{/admin/notes}"
            th:classappend="${active == 'notes' ? 'est-actif' : ''}">
             <svg class="icone" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1Z"/>
@@ -65,7 +66,7 @@
             <span>Notes</span>
         </a>
 
-        <a th:if="${role == 'ENSEIGNANT'}" class="sidebar__lien" th:href="@{/notes}"
+        <a th:if="${role == 'ENSEIGNANT'}" class="sidebar__lien" th:href="@{/enseignant/notes}"
            th:classappend="${active == 'notes' ? 'est-actif' : ''}">
             <svg class="icone" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1Z"/>
@@ -74,7 +75,8 @@
             <span>Saisie des notes</span>
         </a>
 
-        <a th:if="${role == 'ADMIN' or role == 'PARENT'}" class="sidebar__lien" th:href="@{/bulletins}"
+        <a th:if="${role == 'ADMIN' or role == 'PARENT'}" class="sidebar__lien"
+           th:href="${role == 'ADMIN' ? '/admin/bulletins' : '/parent/bulletins'}"
            th:classappend="${active == 'bulletins' ? 'est-actif' : ''}">
             <svg class="icone" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M6 3h8l4 4v14H6z"/>
@@ -84,7 +86,7 @@
             <span>Bulletins</span>
         </a>
 
-        <a th:if="${role == 'ELEVE'}" class="sidebar__lien" th:href="@{/bulletins}"
+        <a th:if="${role == 'ELEVE'}" class="sidebar__lien" th:href="@{/eleve/bulletins}"
            th:classappend="${active == 'bulletins' ? 'est-actif' : ''}">
             <svg class="icone" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M6 3h8l4 4v14H6z"/>
@@ -108,7 +110,7 @@
     <p class="fil-ariane" th:text="${filAriane}">Accueil / Tableau de bord</p>
 
     <div class="topbar__actions">
-        <form th:if="${role == 'ADMIN'}" class="recherche-globale" th:action="@{/eleves}" method="get" role="search">
+        <form th:if="${role == 'ADMIN'}" class="recherche-globale" th:action="@{/admin/eleves}" method="get" role="search">
             <svg class="recherche-globale__icone" viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="10.8" cy="10.8" r="6.3"/>
                 <path d="M15.5 15.5 21 21"/>
