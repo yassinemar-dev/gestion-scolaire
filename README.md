@@ -6,7 +6,7 @@ Spring MVC, Thymeleaf, Spring Security, Spring Data JPA, Flyway et MySQL 8.
 Ce dépôt est développé étape par étape à partir des 10 maquettes du dossier
 `maquettes/`. Le plan et les décisions sont dans [`docs/plan.md`](docs/plan.md).
 
-## État actuel : étape 8 — saisie des notes
+## État actuel : étape 9 — bulletins scolaires
 
 - Projet Maven Spring Boot configuré pour Java 21, MySQL 8 fourni par Docker Compose.
 - Écran 01 relié à Spring Security (CSRF, rôles, déconnexion POST).
@@ -19,6 +19,11 @@ Ce dépôt est développé étape par étape à partir des 10 maquettes du dossi
   sur toutes les classes, sélecteurs dépendants, coefficient d'évaluation en lecture seule,
   validation 0–20, compteur et moyenne provisoire en direct puis recalculés serveur,
   confirmation avant suppression/vidage, protection contre les doubles clics.
+- **Bulletins scolaires** (écran 10) : moyennes pondérées en `BigDecimal` (`HALF_UP`),
+  rang avec ex æquo, moyenne de classe et min–max hors `TRANSFERE`, absences et décision
+  du conseil, accès par rôle contrôlé sur la page, le PDF et l’impression.
+- Export PDF A4 sur une page avec openhtmltopdf et police Inter embarquée ; page
+  d’impression dédiée sans menu ni barre du haut.
 - Bootstrap 5.3.9, CSS, JavaScript et police Inter servis localement (aucun CDN).
 
 ## Prérequis
@@ -130,7 +135,8 @@ ne sont jamais recréées si des élèves existent déjà. Pour les régénérer
   Khalid Benali → parent 1 (père de Lina et Adam), Nadia Chraibi → administratrice.
 - Les 10 premiers élèves correspondent à la maquette 03 (noms, classes, codes Massar,
   parents, statuts). Adam Benali est en `1AC-1`.
-- Bulletin de Lina : `443,50 / 31 = 14,31`, rang **4e / 32** en 3AC-2.
+- Bulletin de Lina : `443,50 / 31 = 14,31`, rang **4e / 32** en 3AC-2, 2 demi-journées
+  d'absence. Bulletin d'Adam : **13,20**, rang **12e / 35** en 1AC-1, 1 demi-journée.
 - Les données préparent les écrans suivants : 12 notes manquantes en Physique-Chimie
   2AC-1, 3 dossiers sans parent, 3 évaluations incomplètes pour Karim, prochain devoir
   le mardi 15 décembre, emplois du temps du lundi.
@@ -215,6 +221,38 @@ ne sont jamais recréées si des élèves existent déjà. Pour les régénérer
   (403 en cas de requête forgée). Enregistrement transactionnel avec verrou pessimiste
   sur l'évaluation pour éviter tout doublon en cas de double clic.
 
+## Bulletins (étape 9)
+
+- URLs :
+  - élève : `/eleve/bulletins` (son bulletin uniquement) et `/eleve/bulletins/{eleveId}` ;
+  - parent : `/parent/bulletins` (liste de ses enfants), `/parent/bulletins/{eleveId}` ;
+  - admin : `/admin/bulletins` (sélection paginée et recherche par nom, prénom ou code
+    Massar), `/admin/bulletins/{eleveId}` ;
+  - chaque page possède `/pdf` (téléchargement) et `/impression` (page dédiée).
+- Un `ENSEIGNANT` reçoit un **403** sur toutes les URL de bulletins. Un élève ou un parent
+  qui modifie l'identifiant dans l'URL reçoit **403** sur la page, le PDF et l'impression.
+- Calculs serveur en `BigDecimal` avec arrondi `HALF_UP` :
+  - moyenne de matière = somme `note × coefficient de l'évaluation` / somme des
+    coefficients des évaluations renseignées ; une note absente est ignorée, jamais
+    comptée 0 ;
+  - moyenne générale = somme `moyenne de matière × coefficient de la matière` / somme des
+    coefficients des matières renseignées ;
+  - si une matière n'a aucune note, sa moyenne affiche `–` et la mention
+    « Moyenne provisoire » apparaît sur la ligne et dans la synthèse ;
+  - rang, moyenne de classe et min–max sont calculés sur les élèves de la classe hors
+    `TRANSFERE` ; les ex æquo reçoivent le même rang ;
+  - absences comptées sur l'année active, appréciations et décision du conseil lues en base.
+- Les données de la classe sont chargées par requêtes groupées : 9 requêtes SQL pour un
+  bulletin consulté par l'admin, 10 pour un élève ou un parent (contrôle d'appartenance),
+  quel que soit le nombre d'élèves ou de matières.
+- PDF : openhtmltopdf, gabarit dédié sans flexbox ni grid, police Inter TTF embarquée,
+  accents corrects, une seule page A4, nom de fichier clair du type
+  `bulletin-3AC-2-Lina-Benali-2026-2027-S1.pdf`.
+- « Imprimer » ouvre une page autonome contenant uniquement le bulletin, sans sidebar ni
+  topbar, et lance l'impression navigateur (une page A4).
+- La barre du haut affiche « Enseignant · Maths » pour Karim Alaoui (matière déduite de
+  ses enseignements, « Mathématiques » abrégé en « Maths »).
+
 ## Base de données
 
 - Image : `mysql:8.4` (service `db` dans `compose.yaml`).
@@ -272,10 +310,12 @@ gestion-scolaire/
 │   │   ├── TableauDeBordController.java    # pages d'attente par rôle
 │   │   ├── EleveController.java            # liste, export, ajout, modification
 │   │   ├── InscriptionController.java      # /admin/inscriptions
-│   │   └── SaisieNotesController.java      # /enseignant/notes et /admin/notes
+│   │   ├── SaisieNotesController.java      # /enseignant/notes et /admin/notes
+│   │   └── BulletinController.java         # bulletins, PDF et impression
 │   ├── dto/
 │   │   ├── EleveListeDto.java               # lignes de la liste
 │   │   ├── EleveFormulaireDto.java          # formulaire validé (écran 04)
+│   │   ├── BulletinDto.java                 # bulletin calculé (écran 10)
 │   │   └── ...                              # filtres, pagination, profil, inscriptions
 │   ├── entity/                             # 16 entités JPA + enums métier
 │   ├── exception/RegleMetierException.java # erreurs métier affichées au formulaire
@@ -288,6 +328,8 @@ gestion-scolaire/
 │       ├── EleveService.java                # liste, ajout, modification
 │       ├── InscriptionService.java          # validation et création d'inscriptions
 │       ├── SaisieNotesService.java          # sélection, validation et enregistrement
+│       ├── BulletinService.java             # calculs, classement et contrôle d'accès
+│       ├── BulletinPdfService.java          # rendu PDF A4 avec openhtmltopdf
 │       └── CsvElevesService.java            # export CSV sécurisé
 ├── src/main/resources/
 │   ├── application.yml                     # configuration commune
@@ -299,8 +341,11 @@ gestion-scolaire/
 │   │   └── V3__complements_mld.sql
 │   ├── static/
 │   │   ├── css/app.css                     # styles et gabarit
-│   │   ├── js/app.js                       # préremplissage e-mail (démo)
+│   │   ├── js/app.js                       # préremplissage e-mail (démo), impression
 │   │   ├── fonts/inter-latin-wght-normal.woff2
+│   │   ├── fonts/Inter-Regular.ttf          # PDF (Inter statique, licence OFL)
+│   │   ├── fonts/Inter-SemiBold.ttf
+│   │   ├── fonts/Inter-Bold.ttf
 │   │   └── vendor/bootstrap/               # Bootstrap 5.3.9 local
 │   └── templates/
 │       ├── fragments/gabarit.html          # head, sidebar, topbar, badges, avatars
@@ -309,6 +354,10 @@ gestion-scolaire/
 │       ├── admin/eleves/formulaire.html    # écran 04 (ajout et modification)
 │       ├── admin/inscriptions/index.html   # écran 05
 │       ├── notes/saisie.html               # écran 07
+│       ├── bulletins/bulletin.html         # écran 10
+│       ├── bulletins/admin-selection.html  # sélection admin + recherche
+│       ├── bulletins/parent-selection.html # enfants du parent
+│       ├── bulletins/document.html         # PDF et page d'impression A4
 │       └── attente/tableau-de-bord.html    # pages d'attente par rôle
 ├── .env.example                            # modèle de configuration locale
 ├── .gitignore
