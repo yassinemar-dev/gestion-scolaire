@@ -6,7 +6,7 @@ Spring MVC, Thymeleaf, Spring Security, Spring Data JPA, Flyway et MySQL 8.
 Ce dépôt est développé étape par étape à partir des 10 maquettes du dossier
 `maquettes/`. Le plan et les décisions sont dans [`docs/plan.md`](docs/plan.md).
 
-## État actuel : étape 10 — tableau de bord administrateur
+## État actuel : étape 11 — tableau de bord enseignant
 
 - Projet Maven Spring Boot configuré pour Java 21, MySQL 8 fourni par Docker Compose.
 - Écran 01 relié à Spring Security (CSRF, rôles, déconnexion POST).
@@ -27,6 +27,10 @@ Ce dépôt est développé étape par étape à partir des 10 maquettes du dossi
 - **Tableau de bord administrateur** (écran 02) : indicateurs, effectifs par niveau,
   alertes et 4 dernières inscriptions calculés depuis la base, graphique HTML/CSS sans
   CDN, 7 requêtes SQL constantes.
+- **Tableau de bord enseignant** (écran 06) : indicateurs, emploi du temps du jour,
+  évaluations à saisir et progression de saisie par classe calculés depuis ses propres
+  enseignements, lien direct vers la saisie des notes, 7 requêtes SQL pour le tableau
+  de bord (9 au total avec le profil de la topbar).
 - Bootstrap 5.3.9, CSS, JavaScript et police Inter servis localement (aucun CDN).
 
 ## Prérequis
@@ -140,9 +144,9 @@ ne sont jamais recréées si des élèves existent déjà. Pour les régénérer
   parents, statuts). Adam Benali est en `1AC-1`.
 - Bulletin de Lina : `443,50 / 31 = 14,31`, rang **4e / 32** en 3AC-2, 2 demi-journées
   d'absence. Bulletin d'Adam : **13,20**, rang **12e / 35** en 1AC-1, 1 demi-journée.
-- Les données préparent les écrans suivants : 12 notes manquantes en Physique-Chimie
-  2AC-1, 3 dossiers sans parent, 3 évaluations incomplètes pour Karim, prochain devoir
-  le mardi 15 décembre, emplois du temps du lundi.
+- Les données alimentent aussi les tableaux de bord : 12 notes manquantes en Physique-Chimie
+  2AC-1, 3 dossiers sans parent, 3 évaluations incomplètes pour Karim (2AC-3 13/33,
+  3AC-2 24/32, TC-3 0/29), prochain devoir le mardi 15 décembre, emplois du temps du lundi.
 
 ## Liste des élèves (étape 5)
 
@@ -286,6 +290,39 @@ ne sont jamais recréées si des élèves existent déjà. Pour les régénérer
   effectifs par niveau, absences, évaluation avec notes manquantes, inscriptions sans
   parent, 4 dernières inscriptions) : aucune requête par niveau ou par ligne.
 
+## Tableau de bord enseignant (étape 11)
+
+- URL : `/enseignant`, réservée au rôle `ENSEIGNANT` (403 pour les autres rôles).
+  Seules les classes, matières, évaluations et séances de l'enseignant connecté pour
+  l'année active sont chargées ; aucune donnée d'un autre enseignant n'est lue.
+- En-tête : « Bonjour » suivi du prénom et sous-titre `Lundi 14 décembre 2026 ·
+  Mathématiques` (date de démo et matières de l'enseignant).
+- Indicateurs calculés à partir de la base :
+  - **Mes classes** : `4` avec la liste `2AC-1, 2AC-3, 3AC-2, TC-3` ;
+  - **Élèves suivis** : `128`, somme des effectifs non `TRANSFERE` de ses classes ;
+  - **Évaluations à saisir** : `3`, toutes les évaluations dont la date est antérieure ou
+    égale à la date de démo et dont les notes sont incomplètes (une évaluation par
+    classe), avec le sous-titre rouge `Devoir n°2 en cours` ;
+  - **Moyenne générale** : `12,3`, moyenne des notes de la dernière évaluation de chaque
+    classe comparée à l'évaluation précédente, affichée `0,4 vs devoir n°1` avec une
+    tendance à la hausse (ou en baisse / stable, ou `–` sans note).
+- **Emploi du temps du jour** : séances de l'enseignant pour le jour de la date de démo
+  (`Lundi`), triées par heure de début : `08:30–09:30` 3AC-2 Salle 12,
+  `10:30–12:30` 2AC-1 Salle 07, `14:30–15:30` TC-3 Salle 21.
+- **Saisie des notes – Devoir n°2** : pour chaque classe, notes saisies / effectif et
+  barre de progression colorée (100 % vert, 50–99 % teal, 1–49 % orange, 0 % piste vide).
+  En démo : 2AC-1 `34/34`, 2AC-3 `13/33`, 3AC-2 `24/32`, TC-3 `0/29`, dans l'ordre des
+  classes issu de la base.
+- Le lien **Saisir** cible la dernière évaluation incomplète la plus avancée :
+  `/enseignant/notes?classe=15&matiere=1&evaluation=254` (3AC-2, Mathématiques,
+  Devoir n°2).
+- Écarts avec la maquette 06 : `3` évaluations à saisir au lieu de `2` (exigence
+  explicite), moyenne `12,3` calculée depuis les notes réelles au lieu de `12,9`, ordre
+  des classes de la base et recherche globale absente de la topbar enseignant selon la
+  règle existante.
+- 7 requêtes SQL pour le tableau de bord, 9 au total pour `GET /enseignant` avec les
+  2 requêtes du profil de la topbar ; aucune requête par classe ou par séance.
+
 ## Base de données
 
 - Image : `mysql:8.4` (service `db` dans `compose.yaml`).
@@ -340,7 +377,7 @@ gestion-scolaire/
 │   │   └── DonneesDemoInitializer.java     # données de démo reproductibles
 │   ├── controller/
 │   │   ├── ConnexionController.java        # / et /login
-│   │   ├── TableauDeBordController.java    # tableau de bord admin + attentes par rôle
+│   │   ├── TableauDeBordController.java    # tableaux de bord admin/enseignant, attentes élève/parent
 │   │   ├── EleveController.java            # liste, export, ajout, modification
 │   │   ├── InscriptionController.java      # /admin/inscriptions
 │   │   ├── SaisieNotesController.java      # /enseignant/notes et /admin/notes
@@ -364,6 +401,7 @@ gestion-scolaire/
 │       ├── BulletinService.java             # calculs, classement et contrôle d'accès
 │       ├── BulletinPdfService.java          # rendu PDF A4 avec openhtmltopdf
 │       ├── DashboardAdminService.java       # calculs du tableau de bord admin
+│       ├── DashboardEnseignantService.java  # calculs du tableau de bord enseignant
 │       └── CsvElevesService.java            # export CSV sécurisé
 ├── src/main/resources/
 │   ├── application.yml                     # configuration commune
@@ -388,6 +426,7 @@ gestion-scolaire/
 │       ├── admin/eleves/formulaire.html    # écran 04 (ajout et modification)
 │       ├── admin/inscriptions/index.html   # écran 05
 │       ├── admin/tableau-de-bord.html      # écran 02
+│       ├── enseignant/tableau-de-bord.html # écran 06
 │       ├── notes/saisie.html               # écran 07
 │       ├── bulletins/bulletin.html         # écran 10
 │       ├── bulletins/admin-selection.html  # sélection admin + recherche
