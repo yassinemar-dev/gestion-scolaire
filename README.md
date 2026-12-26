@@ -6,7 +6,7 @@ Spring MVC, Thymeleaf, Spring Security, Spring Data JPA, Flyway et MySQL 8.
 Ce dépôt est développé étape par étape à partir des 10 maquettes du dossier
 `maquettes/`. Le plan et les décisions sont dans [`docs/plan.md`](docs/plan.md).
 
-## État actuel : étape 7 — inscriptions
+## État actuel : étape 8 — saisie des notes
 
 - Projet Maven Spring Boot configuré pour Java 21, MySQL 8 fourni par Docker Compose.
 - Écran 01 relié à Spring Security (CSRF, rôles, déconnexion POST).
@@ -14,11 +14,11 @@ Ce dépôt est développé étape par étape à partir des 10 maquettes du dossi
   (voir [`docs/schema.md`](docs/schema.md)).
 - Données de démonstration reproductibles en profil `dev` : 1 248 élèves, 74 enseignants,
   38 classes, 9 matières.
-- Liste des élèves admin sur `/admin/eleves` : recherche, filtres, pagination par 10,
-  export CSV UTF-8, ajout et modification d'un élève.
-- **Inscriptions** sur `/admin/inscriptions` (écran 05) : validation des inscriptions
-  en attente ou incomplètes, création si nécessaire, contrôle du parent et des notes,
-  protection contre les doubles clics, 5 inscriptions récentes calculées.
+- Liste des élèves, ajout/modification, inscriptions admin.
+- **Saisie des notes** (écran 07) : enseignant limité à ses classes et sa matière, admin
+  sur toutes les classes, sélecteurs dépendants, coefficient d'évaluation en lecture seule,
+  validation 0–20, compteur et moyenne provisoire en direct puis recalculés serveur,
+  confirmation avant suppression/vidage, protection contre les doubles clics.
 - Bootstrap 5.3.9, CSS, JavaScript et police Inter servis localement (aucun CDN).
 
 ## Prérequis
@@ -195,6 +195,26 @@ ne sont jamais recréées si des élèves existent déjà. Pour les régénérer
 - « Inscriptions récentes » affiche les 5 dernières inscriptions calculées depuis la
   base, triées par date décroissante puis par identifiant croissant.
 
+## Saisie des notes (étape 8)
+
+- URLs : `/enseignant/notes` pour un enseignant, `/admin/notes` pour l'admin.
+  Un enseignant ne voit que ses classes et sa matière ; l'admin voit toutes les classes.
+- Sélecteurs dépendants Classe → Matière → Évaluation (chargés depuis la base), avec le
+  coefficient de l'évaluation en lecture seule.
+- La liste affiche tous les élèves inscrits dans la classe pour l'année active, sauf les
+  `TRANSFERE`. Chaque ligne indique l'élève, son code Massar et un champ Note / 20.
+- Saisie acceptée : 0 à 20, virgule ou point, 2 décimales maximum. Un champ vide signifie
+  « non saisi » ; vider une note existante la supprime.
+- En cas de valeur invalide : aucune note n'est enregistrée, toutes les saisies restent
+  affichées, le champ fautif est signalé et un message global l'indique.
+- Compteur `X notes saisies sur N · moyenne provisoire …` mis à jour en direct, puis
+  recalculé par le serveur après enregistrement.
+- JavaScript : confirmation avant de changer de sélection avec des notes non enregistrées,
+  confirmation avant d'enregistrer si une note existante a été vidée.
+- Contrôles serveur : évaluation, enseignement, classe, matière et chaque inscription
+  (403 en cas de requête forgée). Enregistrement transactionnel avec verrou pessimiste
+  sur l'évaluation pour éviter tout doublon en cas de double clic.
+
 ## Base de données
 
 - Image : `mysql:8.4` (service `db` dans `compose.yaml`).
@@ -251,7 +271,8 @@ gestion-scolaire/
 │   │   ├── ConnexionController.java        # / et /login
 │   │   ├── TableauDeBordController.java    # pages d'attente par rôle
 │   │   ├── EleveController.java            # liste, export, ajout, modification
-│   │   └── InscriptionController.java      # /admin/inscriptions
+│   │   ├── InscriptionController.java      # /admin/inscriptions
+│   │   └── SaisieNotesController.java      # /enseignant/notes et /admin/notes
 │   ├── dto/
 │   │   ├── EleveListeDto.java               # lignes de la liste
 │   │   ├── EleveFormulaireDto.java          # formulaire validé (écran 04)
@@ -266,6 +287,7 @@ gestion-scolaire/
 │       ├── ProfilConnecteService.java
 │       ├── EleveService.java                # liste, ajout, modification
 │       ├── InscriptionService.java          # validation et création d'inscriptions
+│       ├── SaisieNotesService.java          # sélection, validation et enregistrement
 │       └── CsvElevesService.java            # export CSV sécurisé
 ├── src/main/resources/
 │   ├── application.yml                     # configuration commune
@@ -286,6 +308,7 @@ gestion-scolaire/
 │       ├── admin/eleves/liste.html         # écran 03
 │       ├── admin/eleves/formulaire.html    # écran 04 (ajout et modification)
 │       ├── admin/inscriptions/index.html   # écran 05
+│       ├── notes/saisie.html               # écran 07
 │       └── attente/tableau-de-bord.html    # pages d'attente par rôle
 ├── .env.example                            # modèle de configuration locale
 ├── .gitignore
