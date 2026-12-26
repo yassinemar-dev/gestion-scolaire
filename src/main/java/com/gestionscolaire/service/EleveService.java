@@ -336,7 +336,7 @@ public class EleveService {
         if (espace < 0) {
             return new NomParent(texte, texte);
         }
-        return new NomParent(texte.substring(espace + 1), texte.substring(0, espace));
+        return new NomParent(texte.substring(0, espace), texte.substring(espace + 1));
     }
 
     private Eleve trouverEleve(Long eleveId) {
