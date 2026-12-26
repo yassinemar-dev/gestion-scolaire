@@ -29,6 +29,9 @@ public class Parent {
     @Column(nullable = false, unique = true, length = 255)
     private String email;
 
+    @Column(length = 20)
+    private String telephone;
+
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "utilisateur_id", nullable = false, unique = true)
     private Utilisateur utilisateur;
@@ -66,6 +69,14 @@ public class Parent {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public String getTelephone() {
+        return telephone;
+    }
+
+    public void setTelephone(String telephone) {
+        this.telephone = telephone;
     }
 
     public Utilisateur getUtilisateur() {

@@ -14,6 +14,9 @@ avant l'initialisation du projet.
   sélectionnée. S'il n'existe pas d'inscription pour l'année, il la crée `VALIDEE`.
   Une inscription déjà `VALIDEE` est refusée, ainsi qu'une réinscription d'un élève
   `TRANSFERE` sur la même année.
+- **Saisie des notes (étape 8)** : vérifier côté serveur que l'inscription notée
+  appartient bien à la classe de l'évaluation, en plus de l'appartenance de
+  l'enseignant à la classe et à la matière.
 - Un parent saisi avec un e-mail déjà utilisé par un autre parent est réutilisé
   (frères et sœurs). Si l'e-mail appartient à un autre rôle, une erreur est affichée.
 - Les comptes de connexion des élèves et parents sans accès sont inactifs et peuvent

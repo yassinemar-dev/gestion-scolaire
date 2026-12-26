@@ -24,6 +24,9 @@ public class Enseignant {
     @Column(nullable = false, length = 100)
     private String prenom;
 
+    @Column(length = 100)
+    private String specialite;
+
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "utilisateur_id", nullable = false, unique = true)
     private Utilisateur utilisateur;
@@ -55,6 +58,14 @@ public class Enseignant {
 
     public void setPrenom(String prenom) {
         this.prenom = prenom;
+    }
+
+    public String getSpecialite() {
+        return specialite;
+    }
+
+    public void setSpecialite(String specialite) {
+        this.specialite = specialite;
     }
 
     public Utilisateur getUtilisateur() {
