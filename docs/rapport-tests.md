@@ -2,8 +2,8 @@
 
 Date d'exécution : **26/12/2026**  
 Commande de référence : `mvn clean verify`
-Résultat final : **215 tests exécutés, 215 réussis, 0 échoué, 0 erreur, 0 ignoré — BUILD SUCCESS**
-Seuil JaCoCo : **55 % de lignes** (couverture réelle : **69,16 %**).
+Résultat final : **220 tests exécutés, 220 réussis, 0 échoué, 0 erreur, 0 ignoré — BUILD SUCCESS**
+Seuil JaCoCo : **55 % de lignes** (couverture réelle : **69,29 %**).
 
 Les tests utilisent le profil Spring `test`. Aucun test ne se connecte à la base de
 démonstration locale : les tests web et unitaires n'ont pas de base, et les tests de
@@ -32,10 +32,10 @@ pas chargés et `app.demo.enabled=false` est actif.
 |---|---|---|---|---|---:|---:|---:|---:|
 | 1 | Unitaires | Règles métier, validation des notes, moyennes, inscriptions, élèves, CSV, BCrypt, profils, calculs des tableaux de bord admin, enseignant, élève et parent | Vérifier rapidement les règles sans base ni serveur | Objets réels + repositories mockés, `MockitoExtension` | JUnit Jupiter 6.1.3, Mockito 5.24.0, AssertJ | 115 | 115 | 0 | 0 |
 | 2 | Données | Contraintes SQL et requêtes des repositories, y compris les agrégats et les données des tableaux de bord | Vérifier le schéma Flyway et les requêtes JPQL sur un vrai MySQL | `@DataJpaTest`, `@AutoConfigureTestDatabase(NONE)`, conteneur MySQL Testcontainers | Spring Data JPA Test, Testcontainers 2.0.5, MySQL 8.4 | 33 | 33 | 0 | 0 |
-| 3 | Web et sécurité | Accès anonyme, rôles, CSRF, contrôleurs, PDF, pages et rendu des tableaux de bord admin, enseignant, élève et parent | Vérifier le filtrage Spring Security et le comportement HTTP | `@WebMvcTest`, `MockMvc`, services mockés, `SecurityConfig` importée, `user()`/`csrf()` | Spring WebMVC Test, MockMvc, Spring Security Test 7.2.1 | 55 | 55 | 0 | 0 |
+| 3 | Web et sécurité | Accès anonyme, rôles, CSRF, en-têtes de sécurité, pages d'erreur, contrôleurs, PDF, pages et rendu des tableaux de bord admin, enseignant, élève et parent | Vérifier le filtrage Spring Security et le comportement HTTP | `@WebMvcTest`, `MockMvc`, services mockés, `SecurityConfig` importée, `user()`/`csrf()` | Spring WebMVC Test, MockMvc, Spring Security Test 7.2.1 | 60 | 60 | 0 | 0 |
 | 4 | Intégration | Ajout → inscription, saisie → bulletin/PDF, rollback, double clic, 403 parent/enseignant, connexion BCrypt, tableaux de bord admin, enseignant, élève et parent | Vérifier l'application complète et les transactions réelles | `@SpringBootTest`, `MockMvc`, services et repositories réels, MySQL Testcontainers | Spring Boot Test, MockMvc, Security Test, Testcontainers 2.0.5 | 12 | 12 | 0 | 0 |
-| 5 | Couverture | Mesure JaCoCo et contrôle de seuil | Garantir un niveau minimal de couverture à chaque `verify` | Agent JaCoCo + rapport + règle `LINE COVEREDRATIO ≥ 0.55` au phase `verify` | `jacoco-maven-plugin` 0.8.13 | — (mesure les 215 tests ci-dessus) | — | — | — |
-| | **Total des tests automatisés** | | | | | **215** | **215** | **0** | **0** |
+| 5 | Couverture | Mesure JaCoCo et contrôle de seuil | Garantir un niveau minimal de couverture à chaque `verify` | Agent JaCoCo + rapport + règle `LINE COVEREDRATIO ≥ 0.55` au phase `verify` | `jacoco-maven-plugin` 0.8.13 | — (mesure les 220 tests ci-dessus) | — | — | — |
+| | **Total des tests automatisés** | | | | | **220** | **220** | **0** | **0** |
 
 ### Détail du groupe 1 — Unitaires (115 tests)
 
@@ -83,7 +83,7 @@ pas chargés et `app.demo.enabled=false` est actif.
   `trouverDernieresNotesEleve` (tri par date décroissante, limite, `TRANSFERE` et
   autre semestre exclus) et `trouverPourEleveEtJour` (séances du jour de la classe).
 
-### Détail du groupe 3 — Web et sécurité (55 tests)
+### Détail du groupe 3 — Web et sécurité (60 tests)
 
 `WebEtSecuriteTest` vérifie avec `MockMvc` :
 
@@ -91,6 +91,15 @@ pas chargés et `app.demo.enabled=false` est actif.
 - redirection de la racine vers l'espace du rôle pour `ADMIN`, `ENSEIGNANT`, `ELEVE`,
   `PARENT`, accès au bon espace et 403 sur les autres ;
 - 14 combinaisons de rôles/URL interdites en 403 ;
+- en-têtes de sécurité HTTP sur `/login` et `/admin` : `Content-Security-Policy`
+  (`default-src 'self'`, `script-src 'self'`, `frame-ancestors 'none'`),
+  `Referrer-Policy: no-referrer`, `Permissions-Policy`,
+  `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` et
+  `Cache-Control: no-store` ;
+- pages d'erreur 403, 404 et 500 sur `/error` : statut HTTP, vue `error/403`,
+  `error/404` ou `error/500`, titre français, absence de message d'exception,
+  d'URL interne, de `timestamp` et de page Whitelabel ; accès direct à `/error`
+  en 500 propre ;
 - CSRF obligatoire sur `POST /admin/inscriptions`, `POST /enseignant/notes` et
   `POST /deconnexion` (403 sans jeton, redirection avec jeton) ;
 - liste et export CSV admin, formulaire d'ajout valide/invalide, ajout d'élève ;
@@ -209,35 +218,39 @@ pas chargés et `app.demo.enabled=false` est actif.
 | Tableau de bord parent — sans enfant | Tableau vide, aucune requête de notes ni d'absences | `Aucun enfant rattaché à votre compte.`, listes vides, `urlBulletin=null` | `DashboardParentServiceTest`, `WebEtSecuriteTest` |
 | Tableau de bord parent — accès | Un parent ne voit pas l'enfant d'un autre | Omar absent de la page ; `/parent/bulletins/{omar}` en 403 | `IntegrationTest` |
 | Topbar élève | `Élève · 3AC-2` déduit de l'inscription active | `Élève · 3AC-2`, initiales `LB`, repli `Élève` sans inscription | `ProfilConnecteServiceTest`, `IntegrationTest` |
+| En-têtes de sécurité HTTP | CSP, Referrer, Permissions, X-Frame, nosniff et Cache-Control présents sur pages publiques et authentifiées | `default-src 'self'`, `frame-ancestors 'none'`, `no-referrer`, `camera=(), microphone=(), geolocation=()`, `DENY`, `nosniff`, `no-store` | `WebEtSecuriteTest`, vérification HTTP réelle |
+| Pages d'erreur 403, 404, 500 | Pages françaises propres, sans trace, message technique, timestamp ni URL interne | Vues `error/403`, `error/404`, `error/500`, statuts 403/404/500 conservés, aucun détail technique dans le HTML | `WebEtSecuriteTest`, vérification HTTP réelle |
+| Cookie de session | `HttpOnly`, `SameSite=Lax`, `Secure` configurable | `JSESSIONID=…; Path=/; HttpOnly; SameSite=Lax` (`Secure` via `SESSION_COOKIE_SECURE=true`) | Vérification HTTP réelle (hors test automatisé) |
 
 ## 3. Couverture JaCoCo par package
 
 Rapport généré par `mvn clean verify` dans `target/site/jacoco/index.html` et
-`target/site/jacoco/jacoco.csv` (102 classes analysées).
+`target/site/jacoco/jacoco.csv` (103 classes analysées).
 
 | Package | Lignes couvertes / totales | Lignes | Branches | Instructions | Méthodes |
 |---|---:|---:|---:|---:|---:|
 | `com.gestionscolaire` | 1 / 3 | 33,33 % | 0,00 % (0/0) | 37,50 % | 50,00 % |
-| `com.gestionscolaire.config` | 49 / 604 | 8,11 % | 2,15 % (6/279) | 4,93 % | 23,08 % |
-| `com.gestionscolaire.controller` | 213 / 238 | 89,50 % | 68,75 % (33/48) | 87,76 % | 89,47 % |
+| `com.gestionscolaire.config` | 53 / 608 | 8,72 % | 2,15 % (6/279) | 5,38 % | 28,57 % |
+| `com.gestionscolaire.controller` | 223 / 248 | 89,92 % | 72,22 % (39/54) | 88,14 % | 90,00 % |
 | `com.gestionscolaire.dto` | 548 / 595 | 92,10 % | 69,23 % (36/52) | 91,95 % | 88,57 % |
 | `com.gestionscolaire.entity` | 227 / 395 | 57,47 % | 0,00 % (0/0) | 63,14 % | 51,50 % |
 | `com.gestionscolaire.exception` | 6 / 6 | 100,00 % | 0,00 % (0/0) | 100,00 % | 100,00 % |
 | `com.gestionscolaire.mapper` | 1 / 31 | 3,23 % | 0,00 % (0/12) | 3,26 % | 14,29 % |
 | `com.gestionscolaire.service` | 1 260 / 1 461 | 86,24 % | 74,52 % (503/675) | 85,89 % | 84,57 % |
-| **Total** | **2 305 / 3 333** | **69,16 %** | **54,22 % (578/1 066)** | **58,16 %** | **73,54 %** |
+| **Total** | **2 319 / 3 347** | **69,29 %** | **54,48 % (584/1 072)** | **58,32 %** | **73,74 %** |
 
 Le package `config` est bas principalement parce que `DonneesDemoInitializer` (542 lignes)
 n'est jamais exécuté en profil `test` : les tests ne doivent pas toucher ni générer les
 données de démonstration. Le contrôle `verify` exige `LINE COVEREDRATIO ≥ 0,55` pour le
-bundle ; il est satisfait avec 69,16 %. Les classes du tableau de bord administrateur
+bundle ; il est satisfait avec 69,29 %. Les classes du tableau de bord administrateur
 restent couvertes à 96,32 % pour `DashboardAdminService` et 100 % pour
-`TableauDeBordController`. Pour l'étape 11, `DashboardEnseignantService` est couvert à
-93,77 % (241/257 lignes) et les DTO enseignant à 95,24 % (`ProgressionClasseDto`),
-100 % (`TableauBordEnseignantDto`) et 90 % (`SeanceJourDto`). Pour l'étape 12 :
-`TableauDeBordController` 100 % (42/42), `DashboardEleveService` 92,93 % (92/99),
-`DashboardParentService` 87,50 % (49/56), `DashboardNotes` 92,59 % (25/27),
-`DashboardAbsences` 83,33 % (10/12) et `ProfilConnecteService` 97,06 % (33/34).
+`TableauDeBordController` (42/42). Pour l'étape 11, `DashboardEnseignantService` est
+couvert à 93,77 % (241/257 lignes) et les DTO enseignant à 95,24 %
+(`ProgressionClasseDto`), 100 % (`TableauBordEnseignantDto`) et 90 % (`SeanceJourDto`).
+Pour l'étape 12 : `DashboardEleveService` 92,93 % (92/99), `DashboardParentService`
+87,50 % (49/56), `DashboardNotes` 92,59 % (25/27), `DashboardAbsences` 83,33 % (10/12)
+et `ProfilConnecteService` 97,06 % (33/34). Pour l'étape 13 : `ErreurController` 100 %
+(10/10) et `SecurityConfig` 94,29 % (33/35).
 
 ## 4. Bugs trouvés et corrections
 
@@ -261,6 +274,33 @@ restent couvertes à 96,32 % pour `DashboardAdminService` et 100 % pour
 
 Aucun nouveau bug applicatif n'a été révélé par les tests des tableaux de bord
 administrateur, enseignant, élève et parent.
+
+### Failles et durcissements de l'étape 13 — revue de sécurité
+
+Trois problèmes ont été trouvés lors de la revue de sécurité et corrigés dans des
+commits `fix:` séparés sur la branche `feature/securite-documentation` :
+
+1. **Cookie de session sans `SameSite`** (commit `31593ff`, `fix: durcir le cookie de
+   session`) : seul `HttpOnly` était présent. Correction : `http-only: true`,
+   `same-site: lax`, `secure: ${SESSION_COOKIE_SECURE:false}`, timeout de session
+   `30m` dans `application.yml` ; `SESSION_COOKIE_SECURE=true` documenté pour HTTPS.
+2. **En-têtes de sécurité HTTP incomplets** (commit `2c0ccda`, `fix: ajouter les
+   en-tetes de securite HTTP`) : seuls `X-Frame-Options`, `X-Content-Type-Options` et
+   `Cache-Control` étaient envoyés. Correction dans `SecurityConfig` : ajout de
+   `Content-Security-Policy` (scripts/ressources locaux, `frame-ancestors 'none'`),
+   `Referrer-Policy: no-referrer` et `Permissions-Policy` ; test dédié dans
+   `WebEtSecuriteTest`.
+3. **Pages d'erreur par défaut exposant un JSON technique** (commit `c4aac84`, `fix:
+   pages d'erreur 403 404 500 sans details techniques`) : une requête inconnue
+   renvoyait `{"timestamp":…,"status":404,"error":"Not Found","path":…}`. Correction :
+   `ErreurController` et vues `error/403`, `error/404`, `error/500` avec fragments
+   communs, statut conservé et aucun détail technique ; tests 403/404/500 et accès
+   direct `/error` dans `WebEtSecuriteTest`.
+
+Vérifications associées : aucun secret ni fichier `.env` dans l'historique Git
+(scanné sur tous les objets du dépôt et toutes les branches) ; autorisation par URL
+et par donnée, CSRF et mots de passe BCrypt confirmés conformes ; en-têtes et cookie
+contrôlés sur l'application réelle.
 
 ### Ajustements de tests (pas des bugs applicatifs)
 
@@ -312,11 +352,16 @@ service qui a été corrigé dans le commit `fix:` séparé.
   sont des valeurs de démonstration : la base ne contient qu'une seule année scolaire et
   aucun classement précédent. Les cas « sans valeur » ou invalide sont testés, mais aucune
   donnée réelle 2025-2026 ou de rang antérieur n'existe en base.
+- Le workflow GitHub Actions `.github/workflows/ci.yml` n'a pas encore été exécuté, car
+  aucun `git push` n'a été effectué.
+- Le drapeau `Secure` du cookie de session derrière HTTPS n'est pas vérifié en local
+  (le `.env` de démonstration utilise `SESSION_COOKIE_SECURE=false` en HTTP) : il est
+  documenté et configurable par variable d'environnement.
 
 ## 6. Vérifications manuelles des étapes précédentes (hors tests automatisés)
 
-Ces vérifications ont été faites à la main lors des étapes 8, 9, 10, 11 et 12 ; elles ne
-sont **pas** comptées dans les 215 tests automatisés.
+Ces vérifications ont été faites à la main lors des étapes 8, 9, 10, 11, 12 et 13 ;
+elles ne sont **pas** comptées dans les 220 tests automatisés.
 
 - **Étape 8 — saisie des notes (écran 07)** :
   - requêtes HTTP réelles avec comptes admin/enseignant/élève/parent/anonyme ; 403 sur
@@ -415,6 +460,38 @@ sont **pas** comptées dans les 215 tests automatisés.
     aussi pour Lina (la base en contient une pour chaque enfant) ;
   - valeurs vérifiées identiques aux bulletins (`BulletinService`) : Lina `14,31` et
     `4e / 32`, Adam `13,20` et `12e / 35` ; application arrêtée après comparaison.
+- **Étape 13 — revue de sécurité, documentation et clone neuf** :
+  - **secrets** : scan de tous les objets Git (284 blobs au moment de la revue, toutes
+    branches) à la recherche des valeurs réelles de `.env`, de clés privées et de motifs
+    de jetons : **0 résultat** ; `.env` absent de tous les commits ; `.env.example` ne
+    contient que des exemples ;
+  - **HTTP réel** après correctifs : `Set-Cookie: JSESSIONID=…; Path=/; HttpOnly;
+    SameSite=Lax` (sans `Secure` en local HTTP avec `SESSION_COOKIE_SECURE=false`) ;
+    en-têtes présents sur `/login` et `/admin` : CSP `default-src 'self'; base-uri
+    'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src
+    'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self';
+    connect-src 'self'`, `Referrer-Policy: no-referrer`, `Permissions-Policy:
+    camera=(), microphone=(), geolocation=()`, `X-Frame-Options: DENY`,
+    `X-Content-Type-Options: nosniff`, `Cache-Control: no-store` ;
+  - **pages d'erreur réelles** : `/page-inconnue` et `/admin/eleves/99999999/modifier`
+    en 404 avec HTML propre « Page introuvable », `/admin` avec un compte `ELEVE` en
+    403 avec HTML propre « Accès refusé », sans `timestamp`, `Whitelabel`, trace ni URL
+    interne ; navigation admin/enseignant sous CSP sans erreur console Chrome ;
+  - **autorisation et CSRF** : revue des règles d'URL et des contrôles de services
+    (enseignant limité à ses classes/matières, parent à ses enfants, élève à son
+    bulletin, inscriptions vérifiées) ; tests CSRF et 403 existants verts ;
+  - **clone neuf** : clone de la branche `feature/securite-documentation` dans un
+    dossier temporaire, `.env` dédié avec base `gestion_scolaire_clone_verify` et port
+    `8082`, `./mvnw -B verify` → **220 tests, BUILD SUCCESS** ; démarrage du clone,
+    Flyway V1 à V3 puis initialisation des données de démo dans la base séparée
+    (`22 395` notes, `1 248` élèves/inscriptions, `1 245` liens, `2 567` utilisateurs,
+    `1 244` parents), connexion admin 302 vers `/admin`, `/admin` en 200 avec `1 248`
+    et CSP ; base de démo locale inchangée avant/après (`22 395 / 1 248 / 1 248 / 1 245
+    / 2 567 / 1 244`), base clone supprimée, dossier clone supprimé et application
+    arrêtée. Remarque d'installation : attendre les logs `Comptes de démonstration créés`
+    et `Données de démonstration créées` avant la première connexion ;
+  - **GitHub Actions** : workflow `.github/workflows/ci.yml` (JDK 21 Temurin,
+    `mvn -B verify`) créé mais **non exécuté** tant qu'aucun push n'est fait.
 - Les tests automatisés ci-dessus reprennent plusieurs de ces règles, mais les contrôles
   visuels, PDF/image et navigateur restent des vérifications manuelles séparées.
 
@@ -435,4 +512,7 @@ branche `feature/dashboard-admin`, puis ceux du tableau de bord enseignant à l'
 sur la branche `feature/dashboard-enseignant`. Le correctif d'appariement de la tendance
 et d'ordre des classes a été ajouté sur la branche `fix/dashboard-enseignant`. Les tests
 des tableaux de bord élève et parent ont été ajoutés à l'étape 12 sur la branche
-`feature/dashboards-eleve-parent`.
+`feature/dashboards-eleve-parent`. L'étape 13 a été réalisée sur la branche
+`feature/securite-documentation` avec les commits `fix:` séparés `31593ff`, `2c0ccda`
+et `c4aac84`, le commit de documentation/CI `36e8962` et la mise à jour finale de ce
+rapport.

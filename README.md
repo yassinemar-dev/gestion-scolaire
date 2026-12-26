@@ -116,7 +116,9 @@ java -version   # doit afficher 21
    L'application écoute sur `http://localhost:8080` (port défini par `SERVER_PORT`).
    Si le port 8080 est déjà occupé, par exemple par Docker Desktop, choisir `8081`
    dans `.env`. Au premier démarrage en profil `dev`, Flyway crée le schéma puis les
-   comptes et données de démonstration sont insérés.
+   comptes et données de démonstration sont insérés : attendre dans les logs
+   `Comptes de démonstration créés` et `Données de démonstration créées` avant de se
+   connecter.
 
 7. Se connecter avec un compte de démonstration (voir ci-dessous), puis arrêter
    l'application (`Ctrl+C`) et la base si nécessaire :
