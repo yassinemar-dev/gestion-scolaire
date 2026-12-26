@@ -52,4 +52,18 @@ public interface EvaluationRepository extends JpaRepository<Evaluation, Long> {
                                                          @Param("semestre") int semestre,
                                                          @Param("dateReference") LocalDate dateReference,
                                                          @Param("statutExclu") StatutInscription statutExclu);
+
+    @Query("""
+            select ev from Evaluation ev
+            join fetch ev.enseignement en
+            join fetch en.classe c
+            join fetch en.matiere m
+            where en.enseignant.id = :enseignantId
+              and c.anneeScolaire.id = :anneeId
+              and ev.semestre = :semestre
+            order by ev.dateEvaluation asc, ev.id asc
+            """)
+    List<Evaluation> trouverPourEnseignantEtSemestre(@Param("anneeId") Long anneeId,
+                                                     @Param("enseignantId") Long enseignantId,
+                                                     @Param("semestre") int semestre);
 }

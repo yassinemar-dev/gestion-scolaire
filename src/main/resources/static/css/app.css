@@ -2055,6 +2055,7 @@ select {
    Tableau de bord administrateur (écran 02)
    ========================================================================== */
 .entete-page--dashboard {
+    min-height: 59px;
     margin-bottom: 22px;
 }
 
@@ -2402,5 +2403,148 @@ select {
     .graphique__colonne,
     .graphique__zone {
         width: 44px;
+    }
+}
+
+/* ==========================================================================
+   Tableau de bord enseignant (écran 06)
+   ========================================================================== */
+.carte-emploi-du-temps__corps {
+    padding: 0;
+}
+
+.seance-ligne {
+    display: flex;
+    align-items: flex-start;
+    gap: 18px;
+    padding: 15px 20px 16px;
+    border-bottom: 1px solid #EEF2F5;
+}
+
+.seance-ligne:last-child {
+    border-bottom: 0;
+}
+
+.seance-ligne__horaire {
+    flex: 0 0 auto;
+    min-width: 90px;
+    color: var(--couleur-action);
+    font-size: 14.5px;
+    font-weight: 600;
+    line-height: 1.35;
+    white-space: nowrap;
+}
+
+.seance-ligne__details {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.seance-ligne__classe {
+    color: #16232E;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.seance-ligne__salle {
+    color: #7A8793;
+    font-size: 13px;
+    line-height: 1.3;
+}
+
+.tableau-progression__conteneur {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.tableau-progression {
+    width: 100%;
+    min-width: 360px;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.col-progression-classe {
+    width: 38%;
+}
+
+.col-progression-barre {
+    width: 62%;
+}
+
+.tableau-progression thead th {
+    padding: 13px 20px;
+    color: #667481;
+    border-bottom: 1px solid #EEF2F5;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.3;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.tableau-progression tbody td {
+    padding: 12px 20px;
+    color: #1D2C38;
+    border-bottom: 1px solid #EEF2F5;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.3;
+    vertical-align: middle;
+}
+
+.tableau-progression tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.progression__piste {
+    height: 7px;
+    overflow: hidden;
+    background: #E9EEF2;
+    border-radius: 999px;
+}
+
+.progression__barre {
+    height: 100%;
+    min-width: 0;
+    background: var(--couleur-action);
+    border-radius: 999px;
+}
+
+.progression__barre--termine {
+    background: #2E9B5F;
+}
+
+.progression__barre--encours {
+    background: var(--couleur-action);
+}
+
+.progression__barre--faible {
+    background: var(--couleur-logo);
+}
+
+.progression__barre--vide {
+    background: transparent;
+}
+
+.progression__texte {
+    display: block;
+    margin-top: 6px;
+    color: #1D2C38;
+    font-size: 14px;
+    line-height: 18px;
+}
+
+@media (max-width: 720px) {
+    .seance-ligne {
+        gap: 12px;
+    }
+
+    .seance-ligne__horaire {
+        min-width: 82px;
+        font-size: 13.5px;
     }
 }

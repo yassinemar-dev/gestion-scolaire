@@ -2,7 +2,9 @@ package com.gestionscolaire.integration;
 
 import com.gestionscolaire.dto.EleveFormulaireDto;
 import com.gestionscolaire.dto.NotesPageDto;
+import com.gestionscolaire.dto.ProgressionClasseDto;
 import com.gestionscolaire.dto.TableauBordAdminDto;
+import com.gestionscolaire.dto.TableauBordEnseignantDto;
 import com.gestionscolaire.entity.Absence;
 import com.gestionscolaire.entity.AnneeScolaire;
 import com.gestionscolaire.entity.Classe;
@@ -12,10 +14,12 @@ import com.gestionscolaire.entity.Enseignant;
 import com.gestionscolaire.entity.Enseignement;
 import com.gestionscolaire.entity.Evaluation;
 import com.gestionscolaire.entity.Inscription;
+import com.gestionscolaire.entity.JourSemaine;
 import com.gestionscolaire.entity.Matiere;
 import com.gestionscolaire.entity.Note;
 import com.gestionscolaire.entity.Parent;
 import com.gestionscolaire.entity.Role;
+import com.gestionscolaire.entity.Seance;
 import com.gestionscolaire.entity.Sexe;
 import com.gestionscolaire.entity.StatutInscription;
 import com.gestionscolaire.entity.Utilisateur;
@@ -31,6 +35,7 @@ import com.gestionscolaire.repository.InscriptionRepository;
 import com.gestionscolaire.repository.MatiereRepository;
 import com.gestionscolaire.repository.NoteRepository;
 import com.gestionscolaire.repository.ParentRepository;
+import com.gestionscolaire.repository.SeanceRepository;
 import com.gestionscolaire.repository.UtilisateurRepository;
 import com.gestionscolaire.service.BulletinService;
 import com.gestionscolaire.service.ComptePrincipal;
@@ -53,6 +58,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -102,6 +108,7 @@ class IntegrationTest extends AbstractMySqlTest {
     @Autowired private InscriptionRepository inscriptionRepository;
     @Autowired private NoteRepository noteRepository;
     @Autowired private AbsenceRepository absenceRepository;
+    @Autowired private SeanceRepository seanceRepository;
     @Autowired private EleveService eleveService;
     @Autowired private InscriptionService inscriptionService;
     @Autowired private SaisieNotesService saisieNotesService;
@@ -605,6 +612,103 @@ class IntegrationTest extends AbstractMySqlTest {
         assertThat(tableau.getDernieresInscriptions()).extracting(i -> i.getPrenom() + " " + i.getNom())
                 .containsExactly("Lina Benali", "Omar Idrissi", "Salma El Amrani", "Anas Lahlou");
         assertThat(tableau.getAlertes()).hasSize(3);
+    }
+
+    @Test
+    void tableau_de_bord_enseignant_limite_a_ses_classes_et_calcule_depuis_la_base() throws Exception {
+        AnneeScolaire annee = creerAnneeActive();
+        Classe classeKarim = creerClasse("3AC-2", "3AC", annee);
+        Classe classeAutre = creerClasse("1AC-1", "1AC", annee);
+        Matiere maths = creerMatiere("Mathématiques", 1);
+
+        Utilisateur karimUtilisateur = creerUtilisateur("karim.dash@it.ma", "Alaoui", "Karim",
+                Role.ENSEIGNANT, true);
+        Enseignant karim = creerEnseignant("Alaoui", "Karim", karimUtilisateur);
+        Enseignement enseignementKarim = enseignementRepository.save(new Enseignement(karim, classeKarim, maths,
+                new BigDecimal("7")));
+        Evaluation devoir1 = evaluationRepository.save(new Evaluation(enseignementKarim, "Devoir n°1", 1,
+                LocalDate.of(2026, 11, 5), BigDecimal.ONE));
+        Evaluation devoir2 = evaluationRepository.save(new Evaluation(enseignementKarim, "Devoir n°2", 1,
+                LocalDate.of(2026, 12, 10), new BigDecimal("2")));
+
+        Utilisateur autreProfUtilisateur = creerUtilisateur("autre.dash.prof@it.ma", "Bennani", "Sara",
+                Role.ENSEIGNANT, true);
+        Enseignant autreProf = creerEnseignant("Bennani", "Sara", autreProfUtilisateur);
+        Enseignement enseignementAutre = enseignementRepository.save(new Enseignement(autreProf, classeAutre,
+                maths, new BigDecimal("7")));
+        Evaluation evaluationAutre = evaluationRepository.save(new Evaluation(enseignementAutre, "Devoir n°1", 1,
+                LocalDate.of(2026, 11, 5), BigDecimal.ONE));
+
+        Utilisateur linaUtilisateur = creerUtilisateur("lina.prof@it.ma", "Benali", "Lina", Role.ELEVE, true);
+        Utilisateur omarUtilisateur = creerUtilisateur("omar.prof@it.ma", "Idrissi", "Omar", Role.ELEVE, true);
+        Utilisateur adamUtilisateur = creerUtilisateur("adam.prof@it.ma", "Benali", "Adam", Role.ELEVE, true);
+        Eleve lina = creerEleve("Benali", "Lina", "R930000001", linaUtilisateur);
+        Eleve omar = creerEleve("Idrissi", "Omar", "R930000002", omarUtilisateur);
+        Eleve adam = creerEleve("Benali", "Adam", "R930000003", adamUtilisateur);
+        Inscription inscriptionLina = inscriptionRepository.save(new Inscription(lina, classeKarim, annee,
+                LocalDate.of(2026, 9, 7), StatutInscription.VALIDEE));
+        Inscription inscriptionOmar = inscriptionRepository.save(new Inscription(omar, classeKarim, annee,
+                LocalDate.of(2026, 9, 7), StatutInscription.VALIDEE));
+        Inscription inscriptionAdam = inscriptionRepository.save(new Inscription(adam, classeAutre, annee,
+                LocalDate.of(2026, 9, 7), StatutInscription.VALIDEE));
+
+        noteRepository.save(new Note(devoir1, inscriptionLina, new BigDecimal("10")));
+        noteRepository.save(new Note(devoir1, inscriptionOmar, new BigDecimal("12")));
+        noteRepository.save(new Note(devoir2, inscriptionLina, new BigDecimal("14")));
+        noteRepository.save(new Note(evaluationAutre, inscriptionAdam, new BigDecimal("18")));
+
+        seanceRepository.save(new Seance(enseignementKarim, JourSemaine.LUNDI,
+                LocalTime.of(8, 30), LocalTime.of(9, 30), "Salle 12"));
+        seanceRepository.save(new Seance(enseignementKarim, JourSemaine.LUNDI,
+                LocalTime.of(14, 30), LocalTime.of(15, 30), "Salle 21"));
+        seanceRepository.save(new Seance(enseignementAutre, JourSemaine.LUNDI,
+                LocalTime.of(10, 30), LocalTime.of(11, 30), "Salle 07"));
+
+        var resultat = mockMvc.perform(get("/enseignant")
+                        .with(user(new ComptePrincipal(karimUtilisateur))))
+                .andExpect(status().isOk())
+                .andExpect(view().name("enseignant/tableau-de-bord"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Bonjour Karim")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        "Lundi 14 décembre 2026 · Mathématiques")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Devoir n°2 en cours")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("3,0 vs devoir n°1")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("2 séances")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Salle 12")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Salle 21")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("Salle 07"))))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("width:50%")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("1/2")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("1AC-1"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("Adam"))))
+                .andReturn();
+
+        TableauBordEnseignantDto tableau = (TableauBordEnseignantDto) resultat.getModelAndView()
+                .getModel().get("tableauBord");
+        assertThat(tableau.getMesClasses()).isEqualTo(1);
+        assertThat(tableau.getListeClasses()).isEqualTo("3AC-2");
+        assertThat(tableau.getElevesSuivis()).isEqualTo(2);
+        assertThat(tableau.getEvaluationsASaisir()).isEqualTo(1);
+        assertThat(tableau.getSousTitreEvaluations()).isEqualTo("Devoir n°2 en cours");
+        assertThat(tableau.getMoyenneGenerale()).isEqualTo("14,0");
+        assertThat(tableau.getComparaisonMoyenne()).isEqualTo("3,0 vs devoir n°1");
+        assertThat(tableau.getTendanceMoyenne()).isEqualTo("hausse");
+        assertThat(tableau.getTitreProgression()).isEqualTo("Saisie des notes – Devoir n°2");
+        assertThat(tableau.getUrlSaisir()).isEqualTo("/enseignant/notes?classe=" + classeKarim.getId()
+                + "&matiere=" + maths.getId() + "&evaluation=" + devoir2.getId());
+        assertThat(tableau.getProgressions()).singleElement()
+                .satisfies(progression -> {
+                    assertThat(progression.getClasseNom()).isEqualTo("3AC-2");
+                    assertThat(progression.getProgressionTexte()).isEqualTo("1/2");
+                    assertThat(progression.getPourcentage()).isEqualTo(50);
+                    assertThat(progression.getStyleBarre()).isEqualTo("encours");
+                    assertThat(progression.getEvaluationId()).isEqualTo(devoir2.getId());
+                });
+        assertThat(tableau.getSeances()).extracting(s -> s.getHoraire() + " " + s.getClasse() + " " + s.getSalle())
+                .containsExactly("08:30–09:30 3AC-2 Salle 12", "14:30–15:30 3AC-2 Salle 21");
     }
 
     private <T> List<T> executerEnParallele(int nombre, Callable<T> tache) throws Exception {

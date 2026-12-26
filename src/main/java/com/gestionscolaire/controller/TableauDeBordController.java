@@ -2,6 +2,7 @@ package com.gestionscolaire.controller;
 
 import com.gestionscolaire.service.ComptePrincipal;
 import com.gestionscolaire.service.DashboardAdminService;
+import com.gestionscolaire.service.DashboardEnseignantService;
 import com.gestionscolaire.service.ProfilConnecteService;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -17,11 +18,14 @@ public class TableauDeBordController {
 
     private final ProfilConnecteService profilConnecteService;
     private final DashboardAdminService dashboardAdminService;
+    private final DashboardEnseignantService dashboardEnseignantService;
 
     public TableauDeBordController(ProfilConnecteService profilConnecteService,
-                                   DashboardAdminService dashboardAdminService) {
+                                   DashboardAdminService dashboardAdminService,
+                                   DashboardEnseignantService dashboardEnseignantService) {
         this.profilConnecteService = profilConnecteService;
         this.dashboardAdminService = dashboardAdminService;
+        this.dashboardEnseignantService = dashboardEnseignantService;
     }
 
     @GetMapping("/admin")
@@ -38,7 +42,15 @@ public class TableauDeBordController {
 
     @GetMapping("/enseignant")
     public String espaceEnseignant(@AuthenticationPrincipal ComptePrincipal compte, Model modele) {
-        return pageAttente(compte, "Enseignant", modele);
+        modele.addAttribute("titre", "Tableau de bord");
+        modele.addAttribute("role", compte.getRole().name());
+        modele.addAttribute("active", "dashboard");
+        modele.addAttribute("filAriane", "Accueil / Tableau de bord");
+        modele.addAttribute("recherche", "");
+        modele.addAttribute("utilisateur", profilConnecteService.pour(compte));
+        modele.addAttribute("salutation", "Bonjour " + compte.getPrenom());
+        modele.addAttribute("tableauBord", dashboardEnseignantService.charger(compte));
+        return "enseignant/tableau-de-bord";
     }
 
     @GetMapping("/eleve")

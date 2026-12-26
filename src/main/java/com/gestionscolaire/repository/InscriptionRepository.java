@@ -120,4 +120,20 @@ public interface InscriptionRepository extends JpaRepository<Inscription, Long> 
               )
             """)
     long compterInscriptionsSansParent(@Param("anneeId") Long anneeId);
+
+    @Query("""
+            select i.classe.id, count(i.id)
+            from Inscription i
+            where i.anneeScolaire.id = :anneeId
+              and i.statut <> :statutExclu
+              and i.classe.id in (
+                  select en.classe.id from Enseignement en
+                  where en.enseignant.id = :enseignantId
+                    and en.classe.anneeScolaire.id = :anneeId
+              )
+            group by i.classe.id
+            """)
+    List<Object[]> compterEffectifsParClasseEnseignant(@Param("anneeId") Long anneeId,
+                                                       @Param("enseignantId") Long enseignantId,
+                                                       @Param("statutExclu") StatutInscription statutExclu);
 }
