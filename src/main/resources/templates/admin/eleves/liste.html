@@ -18,12 +18,13 @@
                 </p>
             </div>
             <div class="actions-page">
-                <a class="bouton-admin"
-                   th:href="@{/admin/eleves/export(q=${liste.q}, classe=${liste.classeId}, statut=${liste.statutCode})}">Exporter</a>
-                <button type="button" class="bouton-admin bouton-admin--primaire" disabled
-                        title="Disponible à l'étape 6">+ Ajouter un élève</button>
+                <a class="bouton-admin" th:href="@{/admin/eleves/export(q=${liste.q}, classe=${liste.classeId}, statut=${liste.statutCode})}">Exporter</a>
+                <a class="bouton-admin bouton-admin--primaire" th:href="@{/admin/eleves/nouveau}">+ Ajouter un élève</a>
             </div>
         </div>
+
+        <div class="alerte-formulaire alerte-formulaire--succes" role="status"
+             th:if="${succes != null}" th:text="${succes}">Élève enregistré avec succès.</div>
 
         <section class="carte-liste" aria-label="Liste des élèves">
             <form class="filtres-eleves" method="get" th:action="@{/admin/eleves}" role="search">
@@ -90,8 +91,7 @@
                             <span th:replace="~{fragments/gabarit :: badge(${eleve.typeBadge}, ${eleve.libelleStatut})}"></span>
                         </td>
                         <td class="cellule-action">
-                            <span class="action-liste est-desactive" aria-disabled="true"
-                                  title="Modification disponible à l'étape 6">Modifier</span>
+                            <a class="action-liste" th:href="@{/admin/eleves/{id}/modifier(id=${eleve.id})}">Modifier</a>
                         </td>
                     </tr>
                     </tbody>

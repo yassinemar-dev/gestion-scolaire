@@ -13,4 +13,6 @@ public interface NoteRepository extends JpaRepository<Note, Long> {
     Optional<Note> findByEvaluationIdAndInscriptionId(Long evaluationId, Long inscriptionId);
 
     List<Note> findByInscriptionId(Long inscriptionId);
+
+    boolean existsByInscriptionId(Long inscriptionId);
 }

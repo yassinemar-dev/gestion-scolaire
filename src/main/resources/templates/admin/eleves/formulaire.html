@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/gabarit :: head(${titre})}"></head>
+<body class="app-body">
+
+<aside th:replace="~{fragments/gabarit :: sidebar(${role}, ${active})}"></aside>
+
+<div class="app-contenu">
+    <header th:replace="~{fragments/gabarit :: topbar(${role}, ${filAriane}, ${recherche}, ${utilisateur})}"></header>
+
+    <main class="app-page">
+        <div class="entete-page entete-page--formulaire">
+            <div>
+                <h1 class="titre-page" th:text="${titrePage}">Nouvel élève</h1>
+                <p class="sous-titre-page">Les champs marqués d'un astérisque sont obligatoires.</p>
+            </div>
+        </div>
+
+        <form th:object="${formulaire}" th:action="${actionFormulaire}" method="post" novalidate>
+            <div class="alerte-formulaire alerte-formulaire--erreur" role="alert"
+                 th:if="${#fields.hasGlobalErrors()}">
+                <p th:each="erreur : ${#fields.globalErrors()}" th:text="${erreur}">Erreur</p>
+            </div>
+
+            <section class="carte-formulaire">
+                <div class="carte-formulaire__entete">
+                    <h2 class="carte-formulaire__titre">Identité</h2>
+                </div>
+                <div class="carte-formulaire__corps">
+                    <div class="grille-formulaire">
+                        <div class="groupe-form">
+                            <label class="etiquette-form" for="nom">Nom <span class="obligatoire">*</span></label>
+                            <input type="text" class="champ-form"
+                                   th:classappend="${#fields.hasErrors('nom')} ? ' est-invalide'"
+                                   th:field="*{nom}" maxlength="100" autocomplete="off">
+                            <p class="erreur-champ" th:if="${#fields.hasErrors('nom')}" th:errors="*{nom}">Erreur</p>
+                        </div>
+
+                        <div class="groupe-form">
+                            <label class="etiquette-form" for="prenom">Prénom <span class="obligatoire">*</span></label>
+                            <input type="text" class="champ-form"
+                                   th:classappend="${#fields.hasErrors('prenom')} ? ' est-invalide'"
+                                   th:field="*{prenom}" maxlength="100" autocomplete="off">
+                            <p class="erreur-champ" th:if="${#fields.hasErrors('prenom')}" th:errors="*{prenom}">Erreur</p>
+                        </div>
+
+                        <div class="groupe-form">
+                            <label class="etiquette-form" for="dateNaissance">Date de naissance <span class="obligatoire">*</span></label>
+                            <div class="champ-date">
+                                <input type="text" class="champ-form"
+                                       th:classappend="${#fields.hasErrors('dateNaissance')} ? ' est-invalide'"
+                                       th:field="*{dateNaissance}" placeholder="jj/mm/aaaa" maxlength="10"
+                                       inputmode="numeric" autocomplete="off">
+                                <svg class="champ-date__icone" viewBox="0 0 24 24" aria-hidden="true">
+                                    <rect x="3.5" y="5" width="17" height="15.5" rx="2.2"/>
+                                    <path d="M3.5 9.5h17M8 3.5v3M16 3.5v3"/>
+                                </svg>
+                            </div>
+                            <p class="erreur-champ" th:if="${#fields.hasErrors('dateNaissance')}" th:errors="*{dateNaissance}">Erreur</p>
+                        </div>
+
+                        <div class="groupe-form">
+                            <label class="etiquette-form" for="codeMassar">Code Massar <span class="obligatoire">*</span></label>
+                            <input type="text" class="champ-form"
+                                   th:classappend="${#fields.hasErrors('codeMassar')} ? ' est-invalide'"
+                                   th:field="*{codeMassar}" maxlength="10" autocomplete="off" spellcheck="false">
+                            <p class="aide-champ">Une lettre suivie de 9 chiffres</p>
+                            <p class="erreur-champ" th:if="${#fields.hasErrors('codeMassar')}" th:errors="*{codeMassar}">Erreur</p>
+                        </div>
+
+                        <div class="groupe-form">
+                            <label class="etiquette-form" for="sexe">Sexe <span class="obligatoire">*</span></label>
+                            <select class="champ-form champ-form--select"
+                                    th:classappend="${#fields.hasErrors('sexe')} ? ' est-invalide'"
+                                    th:field="*{sexe}">
+                                <option value="">Sélectionner...</option>
+                                <option value="MASCULIN">Masculin</option>
+                                <option value="FEMININ">Féminin</option>
+                            </select>
+                            <p class="erreur-champ" th:if="${#fields.hasErrors('sexe')}" th:errors="*{sexe}">Erreur</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="carte-formulaire">
+                <div class="carte-formulaire__entete">
+                    <h2 class="carte-formulaire__titre">Scolarité</h2>
+                </div>
+                <div class="carte-formulaire__corps">
+                    <div class="grille-formulaire grille-formulaire--deux">
+                        <div class="groupe-form">
+                            <label class="etiquette-form" for="niveau">Niveau <span class="obligatoire">*</span></label>
+                            <select class="champ-form champ-form--select"
+                                    th:classappend="${#fields.hasErrors('niveau')} ? ' est-invalide'"
+                                    th:field="*{niveau}">
+                                <option value="">Sélectionner...</option>
+                                <option th:each="niveau : ${niveaux}" th:value="${niveau}" th:text="${niveau}">2AC</option>
+                            </select>
+                            <p class="erreur-champ" th:if="${#fields.hasErrors('niveau')}" th:errors="*{niveau}">Erreur</p>
+                        </div>
+
+                        <div class="groupe-form">
+                            <label class="etiquette-form" for="classeId">Classe <span class="obligatoire">*</span></label>
+                            <select class="champ-form champ-form--select"
+                                    th:classappend="${#fields.hasErrors('classeId')} ? ' est-invalide'"
+                                    th:field="*{classeId}">
+                                <option value="">Sélectionner...</option>
+                                <option th:each="classe : ${classes}" th:value="${classe.id}" th:text="${classe.nom}">2AC-1</option>
+                            </select>
+                            <p class="erreur-champ" th:if="${#fields.hasErrors('classeId')}" th:errors="*{classeId}">Erreur</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="carte-formulaire">
+                <div class="carte-formulaire__entete">
+                    <h2 class="carte-formulaire__titre">Parent / tuteur</h2>
+                </div>
+                <div class="carte-formulaire__corps">
+                    <div class="grille-formulaire grille-formulaire--deux">
+                        <div class="groupe-form">
+                            <label class="etiquette-form" for="parentNomComplet">Nom complet <span class="obligatoire">*</span></label>
+                            <input type="text" class="champ-form"
+                                   th:classappend="${#fields.hasErrors('parentNomComplet')} ? ' est-invalide'"
+                                   th:field="*{parentNomComplet}" maxlength="150" autocomplete="off">
+                            <p class="erreur-champ" th:if="${#fields.hasErrors('parentNomComplet')}" th:errors="*{parentNomComplet}">Erreur</p>
+                        </div>
+
+                        <div class="groupe-form">
+                            <label class="etiquette-form" for="parentEmail">E-mail <span class="obligatoire">*</span></label>
+                            <input type="email" class="champ-form"
+                                   th:classappend="${#fields.hasErrors('parentEmail')} ? ' est-invalide'"
+                                   th:field="*{parentEmail}" maxlength="255" autocomplete="off" spellcheck="false">
+                            <p class="erreur-champ" th:if="${#fields.hasErrors('parentEmail')}" th:errors="*{parentEmail}">Erreur</p>
+                        </div>
+                    </div>
+
+                    <div class="alerte-formulaire alerte-formulaire--info" role="status"
+                         th:if="${parentExistantNom != null}">
+                        Un parent existe déjà avec cet e-mail : <strong th:text="${parentExistantNom}">Khalid Benali</strong>.
+                        Il sera réutilisé ; son nom ne sera pas modifié.
+                    </div>
+                </div>
+            </section>
+
+            <div class="actions-formulaire">
+                <button type="submit" class="bouton-admin bouton-admin--primaire bouton-formulaire"
+                        th:text="${modification ? 'Enregistrer les modifications' : 'Enregistrer l’élève'}">Enregistrer l'élève</button>
+                <a class="bouton-admin bouton-formulaire" th:href="@{/admin/eleves}">Annuler</a>
+            </div>
+        </form>
+    </main>
+</div>
+
+</body>
+</html>
