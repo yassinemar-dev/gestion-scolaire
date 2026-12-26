@@ -321,6 +321,9 @@ select {
     display: flex;
     flex-direction: column;
     width: var(--largeur-sidebar);
+    height: 100vh;
+    height: 100dvh;
+    min-height: 100vh;
     padding: 24px 12px 26px;
     overflow-y: auto;
     color: #FFFFFF;
@@ -2213,7 +2216,7 @@ select {
 .graphique__valeur {
     margin-bottom: 8px;
     color: #1D2C38;
-    font-size: 13px;
+    font-size: 16px;
     font-weight: 600;
     line-height: 18px;
 }
