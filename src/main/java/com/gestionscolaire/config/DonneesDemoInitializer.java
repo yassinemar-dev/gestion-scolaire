@@ -171,6 +171,7 @@ public class DonneesDemoInitializer implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         Long nbEleves = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM eleve", Long.class);
         if (nbEleves != null && nbEleves > 0) {
+            completerChampsOptionnels();
             log.info("Données de démonstration déjà présentes : initialisation ignorée");
             return;
         }
@@ -418,22 +419,24 @@ public class DonneesDemoInitializer implements ApplicationRunner {
         insererParLots("INSERT INTO classe (id, nom, niveau, annee_scolaire_id) VALUES (?, ?, ?, ?)", classesRows);
         List<Object[]> enseignantsRows = new ArrayList<>();
         for (EnseignantDemo enseignant : enseignants) {
-            enseignantsRows.add(new Object[]{enseignant.id(), enseignant.nom(), enseignant.prenom(), enseignant.utilisateurId()});
+            enseignantsRows.add(new Object[]{enseignant.id(), enseignant.nom(), enseignant.prenom(),
+                    specialitePour(enseignant.id()), enseignant.utilisateurId()});
         }
-        insererParLots("INSERT INTO enseignant (id, nom, prenom, utilisateur_id) VALUES (?, ?, ?, ?)", enseignantsRows);
+        insererParLots("INSERT INTO enseignant (id, nom, prenom, specialite, utilisateur_id) VALUES (?, ?, ?, ?, ?)", enseignantsRows);
         List<Object[]> elevesRows = new ArrayList<>();
         for (EleveDemo eleve : eleves) {
             elevesRows.add(new Object[]{
                     eleve.id(), eleve.nom(), eleve.prenom(), Date.valueOf(eleve.dateNaissance()),
-                    eleve.codeMassar(), eleve.sexe().name(), eleve.utilisateurId()
+                    eleve.codeMassar(), eleve.sexe().name(), adressePour(eleve.id()), eleve.utilisateurId()
             });
         }
-        insererParLots("INSERT INTO eleve (id, nom, prenom, date_naissance, code_massar, sexe, utilisateur_id) VALUES (?, ?, ?, ?, ?, ?, ?)", elevesRows);
+        insererParLots("INSERT INTO eleve (id, nom, prenom, date_naissance, code_massar, sexe, adresse, utilisateur_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", elevesRows);
         List<Object[]> parentsRows = new ArrayList<>();
         for (ParentDemo parent : parents) {
-            parentsRows.add(new Object[]{parent.id(), parent.nomComplet(), parent.email(), parent.utilisateurId()});
+            parentsRows.add(new Object[]{parent.id(), parent.nomComplet(), parent.email(),
+                    telephonePour(parent.id()), parent.utilisateurId()});
         }
-        insererParLots("INSERT INTO parent (id, nom_complet, email, utilisateur_id) VALUES (?, ?, ?, ?)", parentsRows);
+        insererParLots("INSERT INTO parent (id, nom_complet, email, telephone, utilisateur_id) VALUES (?, ?, ?, ?, ?)", parentsRows);
         insererParLots("INSERT INTO parent_eleve (parent_id, eleve_id) VALUES (?, ?)", liensParentEleve);
         List<Object[]> inscriptionsRows = new ArrayList<>();
         for (InscriptionDemo inscription : inscriptions) {
@@ -753,6 +756,73 @@ public class DonneesDemoInitializer implements ApplicationRunner {
 
     private String cleEnseignement(long classeId, int matiereId) {
         return classeId + "-" + matiereId;
+    }
+
+    private String adressePour(long eleveId) {
+        String[] rues = {"Ibn Sina", "Al Massira", "Mohammed V", "Hassan II", "Ibn Battouta", "Al Andalous"};
+        return "N° " + ((eleveId % 97) + 1) + ", rue " + rues[(int) (eleveId % 6)] + ", Rabat";
+    }
+
+    private String telephonePour(long parentId) {
+        return String.format("06%08d", 11_999_999 + parentId);
+    }
+
+    private String specialitePour(long enseignantId) {
+        if (enseignantId <= 9) {
+            return NOMS_MATIERES[0];
+        }
+        if (enseignantId <= 17) {
+            return NOMS_MATIERES[1];
+        }
+        if (enseignantId <= 25) {
+            return NOMS_MATIERES[2];
+        }
+        if (enseignantId <= 34) {
+            return NOMS_MATIERES[3];
+        }
+        if (enseignantId <= 43) {
+            return NOMS_MATIERES[4];
+        }
+        if (enseignantId <= 51) {
+            return NOMS_MATIERES[5];
+        }
+        if (enseignantId <= 59) {
+            return NOMS_MATIERES[6];
+        }
+        if (enseignantId <= 67) {
+            return NOMS_MATIERES[7];
+        }
+        return NOMS_MATIERES[8];
+    }
+
+    /**
+     * Complète les colonnes facultatives ajoutées par la migration V3 sur une base
+     * de démonstration créée avant cette migration, sans dupliquer aucune ligne.
+     */
+    private void completerChampsOptionnels() {
+        jdbcTemplate.update("""
+                UPDATE eleve
+                SET adresse = CONCAT('N° ', (id % 97) + 1, ', rue ',
+                    ELT((id % 6) + 1, 'Ibn Sina', 'Al Massira', 'Mohammed V', 'Hassan II', 'Ibn Battouta', 'Al Andalous'),
+                    ', Rabat')
+                WHERE adresse IS NULL
+                """);
+        jdbcTemplate.update("""
+                UPDATE parent
+                SET telephone = CONCAT('06', LPAD(11999999 + id, 8, '0'))
+                WHERE telephone IS NULL
+                """);
+        jdbcTemplate.update("""
+                UPDATE enseignant ens
+                JOIN (
+                    SELECT enseignant_id, MIN(matiere_id) AS matiere_id
+                    FROM enseignement
+                    GROUP BY enseignant_id
+                ) premier ON premier.enseignant_id = ens.id
+                JOIN matiere m ON m.id = premier.matiere_id
+                SET ens.specialite = m.nom
+                WHERE ens.specialite IS NULL
+                """);
     }
 
     private String genererCodeMassar(Random random, Set<String> codes) {

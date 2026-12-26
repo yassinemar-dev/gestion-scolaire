@@ -38,6 +38,9 @@ public class Eleve {
     @Column(nullable = false, length = 10)
     private Sexe sexe;
 
+    @Column(length = 255)
+    private String adresse;
+
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "utilisateur_id", nullable = false, unique = true)
     private Utilisateur utilisateur;
@@ -96,6 +99,14 @@ public class Eleve {
 
     public void setSexe(Sexe sexe) {
         this.sexe = sexe;
+    }
+
+    public String getAdresse() {
+        return adresse;
+    }
+
+    public void setAdresse(String adresse) {
+        this.adresse = adresse;
     }
 
     public Utilisateur getUtilisateur() {

@@ -143,6 +143,8 @@ ne sont jamais recréées si des élèves existent déjà. Pour les régénérer
   - `V1__creation_utilisateur.sql` : table `utilisateur` (e-mail et mot de passe NULL
     autorisés pour les comptes inactifs, e-mail unique, rôle, champ `actif`).
   - `V2__schema_complet.sql` : les 16 autres tables, clés étrangères et contraintes.
+  - `V3__complements_mld.sql` : `eleve.adresse`, `parent.telephone`,
+    `enseignant.specialite` (colonnes NULL, non affichées dans les écrans).
 - Schéma détaillé : [`docs/schema.md`](docs/schema.md).
 - Accès rapide au client MySQL du conteneur :
 
@@ -201,7 +203,8 @@ gestion-scolaire/
 │   ├── application-test.yml                # profil test
 │   ├── db/migration/
 │   │   ├── V1__creation_utilisateur.sql
-│   │   └── V2__schema_complet.sql
+│   │   ├── V2__schema_complet.sql
+│   │   └── V3__complements_mld.sql
 │   ├── static/
 │   │   ├── css/app.css                     # styles et gabarit
 │   │   ├── js/app.js                       # préremplissage e-mail (démo)
