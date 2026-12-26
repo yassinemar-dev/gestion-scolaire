@@ -30,6 +30,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -54,6 +55,8 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class DashboardEnseignantServiceTest {
+
+    private static final String ORDRE_MAQUETTE = "3AC-2,2AC-1,2AC-3,TC-3";
 
     @Mock
     private AnneeScolaireRepository anneeScolaireRepository;
@@ -93,7 +96,7 @@ class DashboardEnseignantServiceTest {
     private Evaluation future3ac2;
     private List<Evaluation> evaluations;
     private List<Object[]> effectifs;
-    private List<Object[]> agregats;
+    private List<Object[]> notes;
     private List<Seance> seances;
 
     @BeforeEach
@@ -131,15 +134,20 @@ class DashboardEnseignantServiceTest {
                 new Object[]{15L, 32L},
                 new Object[]{22L, 29L}
         );
-        agregats = List.of(
-                new Object[]{109L, 34L, new BigDecimal("422.28")},
-                new Object[]{110L, 34L, new BigDecimal("422.28")},
-                new Object[]{145L, 33L, new BigDecimal("397.65")},
-                new Object[]{146L, 13L, new BigDecimal("155.48")},
-                new Object[]{253L, 32L, new BigDecimal("397.12")},
-                new Object[]{254L, 24L, new BigDecimal("297.84")},
-                new Object[]{379L, 29L, new BigDecimal("307.40")}
-        );
+
+        // Élèves notés aux deux devoirs : seuls ceux-ci comptent dans la tendance.
+        // Les notes du devoir n°1 sans note au devoir n°2 (20 et une partie de
+        // 2AC-3 / 3AC-2) ne doivent pas fausser la comparaison.
+        notes = new ArrayList<>();
+        ajouterPlage(notes, 109L, 1000L, 34, "10");
+        ajouterPlage(notes, 145L, 2000L, 13, "10");
+        ajouterPlage(notes, 145L, 2013L, 20, "20");
+        ajouterPlage(notes, 253L, 3000L, 24, "12");
+        ajouterPlage(notes, 253L, 3024L, 8, "20");
+        ajouterPlage(notes, 379L, 4000L, 29, "15");
+        ajouterPlage(notes, 110L, 1000L, 34, "12");
+        ajouterPlage(notes, 146L, 2000L, 13, "12");
+        ajouterPlage(notes, 254L, 3000L, 24, "11");
 
         Seance seance3ac2 = avecId(new Seance(en3ac2, JourSemaine.LUNDI,
                 LocalTime.of(8, 30), LocalTime.of(9, 30), "Salle 12"), 1L);
@@ -157,20 +165,31 @@ class DashboardEnseignantServiceTest {
                 1L, 1L, StatutInscription.TRANSFERE)).thenReturn(effectifs);
         lenient().when(evaluationRepository.trouverPourEnseignantEtSemestre(1L, 1L, 1))
                 .thenReturn(evaluations);
-        lenient().when(noteRepository.compterEtSommerParEvaluationEnseignant(
-                1L, 1L, 1, StatutInscription.TRANSFERE)).thenReturn(agregats);
+        lenient().when(noteRepository.trouverNotesParEvaluationEtInscriptionEnseignant(
+                1L, 1L, 1, StatutInscription.TRANSFERE)).thenReturn(notes);
         lenient().when(seanceRepository.trouverPourEnseignantEtJour(1L, 1L, JourSemaine.LUNDI))
                 .thenReturn(seances);
     }
 
+    private void ajouterPlage(List<Object[]> lignes, Long evaluationId, long premiereInscription,
+                              int nombre, String valeur) {
+        for (int index = 0; index < nombre; index++) {
+            lignes.add(new Object[]{evaluationId, premiereInscription + index, new BigDecimal(valeur)});
+        }
+    }
+
     private DashboardEnseignantService service() {
-        return service("2026-12-14");
+        return service("2026-12-14", ORDRE_MAQUETTE);
     }
 
     private DashboardEnseignantService service(String dateDemo) {
+        return service(dateDemo, ORDRE_MAQUETTE);
+    }
+
+    private DashboardEnseignantService service(String dateDemo, String ordreClasses) {
         return new DashboardEnseignantService(anneeScolaireRepository, enseignantRepository,
                 enseignementRepository, evaluationRepository, inscriptionRepository,
-                noteRepository, seanceRepository, dateDemo, 1);
+                noteRepository, seanceRepository, dateDemo, 1, ordreClasses);
     }
 
     @Test
@@ -180,15 +199,15 @@ class DashboardEnseignantServiceTest {
         assertThat(tableau.getSousTitre()).isEqualTo("Lundi 14 décembre 2026 · Mathématiques");
         assertThat(tableau.getMesClasses()).isEqualTo(4);
         assertThat(tableau.getMesClassesFormate()).isEqualTo("4");
-        assertThat(tableau.getListeClasses()).isEqualTo("2AC-1, 2AC-3, 3AC-2, TC-3");
+        assertThat(tableau.getListeClasses()).isEqualTo("3AC-2, 2AC-1, 2AC-3, TC-3");
         assertThat(tableau.getElevesSuivis()).isEqualTo(128);
         assertThat(tableau.getElevesSuivisFormate()).isEqualTo("128");
         assertThat(tableau.getEvaluationsASaisir()).isEqualTo(3);
         assertThat(tableau.getEvaluationsASaisirFormate()).isEqualTo("3");
         assertThat(tableau.getSousTitreEvaluations()).isEqualTo("Devoir n°2 en cours");
         assertThat(tableau.getTypeSousTitreEvaluations()).isEqualTo("baisse");
-        assertThat(tableau.getMoyenneGenerale()).isEqualTo("12,3");
-        assertThat(tableau.getComparaisonMoyenne()).isEqualTo("0,4 vs devoir n°1");
+        assertThat(tableau.getMoyenneGenerale()).isEqualTo("11,7");
+        assertThat(tableau.getComparaisonMoyenne()).isEqualTo("1,0 vs devoir n°1");
         assertThat(tableau.getTendanceMoyenne()).isEqualTo("hausse");
 
         assertThat(tableau.getNombreSeances()).isEqualTo("3 séances");
@@ -202,21 +221,43 @@ class DashboardEnseignantServiceTest {
         assertThat(tableau.getTitreProgression()).isEqualTo("Saisie des notes – Devoir n°2");
         assertThat(tableau.getUrlSaisir()).isEqualTo("/enseignant/notes?classe=15&matiere=1&evaluation=254");
         assertThat(tableau.getProgressions()).extracting(ProgressionClasseDto::getClasseNom)
-                .containsExactly("2AC-1", "2AC-3", "3AC-2", "TC-3");
+                .containsExactly("3AC-2", "2AC-1", "2AC-3", "TC-3");
         assertThat(tableau.getProgressions()).extracting(ProgressionClasseDto::getProgressionTexte)
-                .containsExactly("34/34", "13/33", "24/32", "0/29");
+                .containsExactly("24/32", "34/34", "13/33", "0/29");
         assertThat(tableau.getProgressions()).extracting(ProgressionClasseDto::getPourcentage)
-                .containsExactly(100, 39, 75, 0);
+                .containsExactly(75, 100, 39, 0);
         assertThat(tableau.getProgressions()).extracting(ProgressionClasseDto::getStyleBarre)
-                .containsExactly("termine", "faible", "encours", "vide");
+                .containsExactly("encours", "termine", "faible", "vide");
 
         verify(enseignementRepository, times(1)).trouverPourSaisie(1L, 1L);
         verify(inscriptionRepository, times(1)).compterEffectifsParClasseEnseignant(
                 1L, 1L, StatutInscription.TRANSFERE);
         verify(evaluationRepository, times(1)).trouverPourEnseignantEtSemestre(1L, 1L, 1);
-        verify(noteRepository, times(1)).compterEtSommerParEvaluationEnseignant(
+        verify(noteRepository, times(1)).trouverNotesParEvaluationEtInscriptionEnseignant(
                 1L, 1L, 1, StatutInscription.TRANSFERE);
         verify(seanceRepository, times(1)).trouverPourEnseignantEtJour(1L, 1L, JourSemaine.LUNDI);
+    }
+
+    @Test
+    void tendance_compare_uniquement_les_eleves_notes_aux_deux_devoirs() {
+        // Sans appariement, la moyenne du devoir n°1 (128 notes, dont 28 à 20)
+        // serait 15,26 et la tendance afficherait une baisse de 3,6.
+        // Sur les 71 élèves notés aux deux devoirs : 758 / 71 = 10,68,
+        // soit +1,0 par rapport au devoir n°2 (828 / 71 = 11,66).
+        TableauBordEnseignantDto tableau = service().charger(compteEnseignant);
+
+        assertThat(tableau.getMoyenneGenerale()).isEqualTo("11,7");
+        assertThat(tableau.getComparaisonMoyenne()).isEqualTo("1,0 vs devoir n°1");
+        assertThat(tableau.getTendanceMoyenne()).isEqualTo("hausse");
+    }
+
+    @Test
+    void sans_ordre_configure_les_classes_sont_triees_par_nom() {
+        TableauBordEnseignantDto tableau = service("2026-12-14", "").charger(compteEnseignant);
+
+        assertThat(tableau.getListeClasses()).isEqualTo("2AC-1, 2AC-3, 3AC-2, TC-3");
+        assertThat(tableau.getProgressions()).extracting(ProgressionClasseDto::getClasseNom)
+                .containsExactly("2AC-1", "2AC-3", "3AC-2", "TC-3");
     }
 
     @Test
@@ -242,7 +283,7 @@ class DashboardEnseignantServiceTest {
         when(inscriptionRepository.compterEffectifsParClasseEnseignant(
                 1L, 1L, StatutInscription.TRANSFERE)).thenReturn(List.of());
         when(evaluationRepository.trouverPourEnseignantEtSemestre(1L, 1L, 1)).thenReturn(List.of());
-        when(noteRepository.compterEtSommerParEvaluationEnseignant(
+        when(noteRepository.trouverNotesParEvaluationEtInscriptionEnseignant(
                 1L, 1L, 1, StatutInscription.TRANSFERE)).thenReturn(List.of());
         when(seanceRepository.trouverPourEnseignantEtJour(1L, 1L, JourSemaine.LUNDI)).thenReturn(List.of());
 
@@ -266,17 +307,16 @@ class DashboardEnseignantServiceTest {
 
     @Test
     void toutes_les_notes_saisies_bascule_en_etat_stable_et_lien_premiere_classe() {
-        List<Object[]> toutSaisi = List.of(
-                new Object[]{109L, 34L, new BigDecimal("408.00")},
-                new Object[]{110L, 34L, new BigDecimal("408.00")},
-                new Object[]{145L, 33L, new BigDecimal("396.00")},
-                new Object[]{146L, 33L, new BigDecimal("396.00")},
-                new Object[]{253L, 32L, new BigDecimal("384.00")},
-                new Object[]{254L, 32L, new BigDecimal("384.00")},
-                new Object[]{379L, 29L, new BigDecimal("348.00")},
-                new Object[]{380L, 29L, new BigDecimal("348.00")}
-        );
-        when(noteRepository.compterEtSommerParEvaluationEnseignant(
+        List<Object[]> toutSaisi = new ArrayList<>();
+        ajouterPlage(toutSaisi, 109L, 1000L, 34, "12");
+        ajouterPlage(toutSaisi, 145L, 2000L, 33, "12");
+        ajouterPlage(toutSaisi, 253L, 3000L, 32, "12");
+        ajouterPlage(toutSaisi, 379L, 4000L, 29, "12");
+        ajouterPlage(toutSaisi, 110L, 1000L, 34, "12");
+        ajouterPlage(toutSaisi, 146L, 2000L, 33, "12");
+        ajouterPlage(toutSaisi, 254L, 3000L, 32, "12");
+        ajouterPlage(toutSaisi, 380L, 4000L, 29, "12");
+        when(noteRepository.trouverNotesParEvaluationEtInscriptionEnseignant(
                 1L, 1L, 1, StatutInscription.TRANSFERE)).thenReturn(toutSaisi);
 
         TableauBordEnseignantDto tableau = service().charger(compteEnseignant);
@@ -290,7 +330,7 @@ class DashboardEnseignantServiceTest {
         assertThat(tableau.getMoyenneGenerale()).isEqualTo("12,0");
         assertThat(tableau.getComparaisonMoyenne()).isEqualTo("Stable vs devoir n°1");
         assertThat(tableau.getTendanceMoyenne()).isEqualTo("stable");
-        assertThat(tableau.getUrlSaisir()).isEqualTo("/enseignant/notes?classe=7&matiere=1&evaluation=110");
+        assertThat(tableau.getUrlSaisir()).isEqualTo("/enseignant/notes?classe=15&matiere=1&evaluation=254");
     }
 
     @Test
@@ -306,28 +346,26 @@ class DashboardEnseignantServiceTest {
 
     @Test
     void moyenne_en_baisse_par_rapport_au_devoir_precedent() {
-        List<Object[]> agregatsBaisse = List.of(
-                new Object[]{109L, 34L, new BigDecimal("408.00")},
-                new Object[]{110L, 34L, new BigDecimal("374.00")},
-                new Object[]{145L, 33L, new BigDecimal("396.00")},
-                new Object[]{146L, 13L, new BigDecimal("143.00")},
-                new Object[]{253L, 32L, new BigDecimal("384.00")},
-                new Object[]{254L, 24L, new BigDecimal("264.00")},
-                new Object[]{379L, 29L, new BigDecimal("348.00")}
-        );
-        when(noteRepository.compterEtSommerParEvaluationEnseignant(
-                1L, 1L, 1, StatutInscription.TRANSFERE)).thenReturn(agregatsBaisse);
+        List<Object[]> notesBaisse = new ArrayList<>();
+        ajouterPlage(notesBaisse, 109L, 1000L, 34, "12");
+        ajouterPlage(notesBaisse, 145L, 2000L, 13, "12");
+        ajouterPlage(notesBaisse, 253L, 3000L, 24, "12");
+        ajouterPlage(notesBaisse, 110L, 1000L, 34, "10");
+        ajouterPlage(notesBaisse, 146L, 2000L, 13, "10");
+        ajouterPlage(notesBaisse, 254L, 3000L, 24, "10");
+        when(noteRepository.trouverNotesParEvaluationEtInscriptionEnseignant(
+                1L, 1L, 1, StatutInscription.TRANSFERE)).thenReturn(notesBaisse);
 
         TableauBordEnseignantDto tableau = service().charger(compteEnseignant);
 
-        assertThat(tableau.getMoyenneGenerale()).isEqualTo("11,0");
-        assertThat(tableau.getComparaisonMoyenne()).isEqualTo("1,0 vs devoir n°1");
+        assertThat(tableau.getMoyenneGenerale()).isEqualTo("10,0");
+        assertThat(tableau.getComparaisonMoyenne()).isEqualTo("2,0 vs devoir n°1");
         assertThat(tableau.getTendanceMoyenne()).isEqualTo("baisse");
     }
 
     @Test
     void aucune_note_donne_une_moyenne_vide_et_des_progressions_a_zero() {
-        when(noteRepository.compterEtSommerParEvaluationEnseignant(
+        when(noteRepository.trouverNotesParEvaluationEtInscriptionEnseignant(
                 1L, 1L, 1, StatutInscription.TRANSFERE)).thenReturn(List.of());
 
         TableauBordEnseignantDto tableau = service().charger(compteEnseignant);
@@ -340,7 +378,7 @@ class DashboardEnseignantServiceTest {
         assertThat(tableau.getProgressions()).extracting(ProgressionClasseDto::getStyleBarre)
                 .containsOnly("vide");
         assertThat(tableau.getEvaluationsASaisir()).isEqualTo(8);
-        assertThat(tableau.getUrlSaisir()).isEqualTo("/enseignant/notes?classe=7&matiere=1&evaluation=110");
+        assertThat(tableau.getUrlSaisir()).isEqualTo("/enseignant/notes?classe=15&matiere=1&evaluation=254");
     }
 
     @Test

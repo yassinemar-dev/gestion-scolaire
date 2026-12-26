@@ -62,6 +62,7 @@ public class DashboardEnseignantService {
     private final SeanceRepository seanceRepository;
     private final LocalDate dateDemo;
     private final int semestre;
+    private final List<String> ordreClasses;
 
     public DashboardEnseignantService(AnneeScolaireRepository anneeScolaireRepository,
                                       EnseignantRepository enseignantRepository,
@@ -71,7 +72,8 @@ public class DashboardEnseignantService {
                                       NoteRepository noteRepository,
                                       SeanceRepository seanceRepository,
                                       @Value("${app.demo.date:2026-12-14}") String dateDemoTexte,
-                                      @Value("${app.demo.semestre:1}") int semestre) {
+                                      @Value("${app.demo.semestre:1}") int semestre,
+                                      @Value("${app.demo.ordre-classes-enseignant:}") String ordreClassesTexte) {
         this.anneeScolaireRepository = anneeScolaireRepository;
         this.enseignantRepository = enseignantRepository;
         this.enseignementRepository = enseignementRepository;
@@ -81,6 +83,12 @@ public class DashboardEnseignantService {
         this.seanceRepository = seanceRepository;
         this.dateDemo = LocalDate.parse(dateDemoTexte);
         this.semestre = semestre;
+        this.ordreClasses = ordreClassesTexte == null || ordreClassesTexte.isBlank()
+                ? List.of()
+                : java.util.Arrays.stream(ordreClassesTexte.split(","))
+                .map(String::trim)
+                .filter(nom -> !nom.isEmpty())
+                .toList();
     }
 
     public TableauBordEnseignantDto charger(ComptePrincipal compte) {
@@ -100,10 +108,11 @@ public class DashboardEnseignantService {
             classesParId.putIfAbsent(enseignement.getClasse().getId(), enseignement.getClasse());
             matieresParId.putIfAbsent(enseignement.getMatiere().getId(), enseignement.getMatiere());
         }
+        List<Classe> classes = ordonnerClasses(classesParId.values());
         List<Matiere> matieres = matieresParId.values().stream()
                 .sorted(Comparator.comparingInt(Matiere::getOrdre))
                 .toList();
-        String listeClasses = classesParId.values().stream()
+        String listeClasses = classes.stream()
                 .map(Classe::getNom)
                 .collect(Collectors.joining(", "));
         String sousTitre = formaterDate(dateDemo);
@@ -127,10 +136,20 @@ public class DashboardEnseignantService {
                 .filter(evaluation -> !evaluation.getDateEvaluation().isAfter(dateDemo))
                 .toList();
         Map<Long, AgregatNotes> notesParEvaluation = new HashMap<>();
-        for (Object[] ligne : noteRepository.compterEtSommerParEvaluationEnseignant(
+        Map<Long, Map<Long, BigDecimal>> notesParEvaluationEtInscription = new HashMap<>();
+        for (Object[] ligne : noteRepository.trouverNotesParEvaluationEtInscriptionEnseignant(
                 annee.getId(), enseignant.getId(), semestre, StatutInscription.TRANSFERE)) {
             if (ligne != null && ligne.length >= 3) {
-                notesParEvaluation.put(nombre(ligne[0]), new AgregatNotes(nombre(ligne[1]), decimal(ligne[2])));
+                Long evaluationId = nombre(ligne[0]);
+                Long inscriptionId = nombre(ligne[1]);
+                BigDecimal valeur = decimal(ligne[2]);
+                notesParEvaluationEtInscription
+                        .computeIfAbsent(evaluationId, cle -> new HashMap<>())
+                        .put(inscriptionId, valeur);
+                AgregatNotes existant = notesParEvaluation.getOrDefault(
+                        evaluationId, new AgregatNotes(0, BigDecimal.ZERO));
+                notesParEvaluation.put(evaluationId,
+                        new AgregatNotes(existant.nombre() + 1, existant.somme().add(valeur)));
             }
         }
 
@@ -175,7 +194,7 @@ public class DashboardEnseignantService {
         List<ProgressionClasseDto> progressions = new ArrayList<>();
         List<Evaluation> dernieresEvaluations = new ArrayList<>();
         LinkedHashSet<String> libellesProgression = new LinkedHashSet<>();
-        for (Classe classe : classesParId.values()) {
+        for (Classe classe : classes) {
             Evaluation derniere = derniereParClasse.get(classe.getId());
             if (derniere == null) {
                 continue;
@@ -229,39 +248,60 @@ public class DashboardEnseignantService {
                 + "&matiere=" + cible.getMatiereId()
                 + "&evaluation=" + cible.getEvaluationId();
 
-        BigDecimal sommeDerniere = BigDecimal.ZERO;
-        long nombreDerniere = 0;
-        BigDecimal sommePrecedente = BigDecimal.ZERO;
-        long nombrePrecedente = 0;
+        BigDecimal sommeMoyenneGenerale = BigDecimal.ZERO;
+        long nombreMoyenneGenerale = 0;
+        for (Evaluation derniere : dernieresEvaluations) {
+            AgregatNotes agregatDernier = agregat(notesParEvaluation, derniere.getId());
+            sommeMoyenneGenerale = sommeMoyenneGenerale.add(agregatDernier.somme());
+            nombreMoyenneGenerale += agregatDernier.nombre();
+        }
+
+        BigDecimal sommeDerniereComparaison = BigDecimal.ZERO;
+        BigDecimal sommePrecedenteComparaison = BigDecimal.ZERO;
+        long nombreComparaison = 0;
         LinkedHashSet<String> libellesPrecedentes = new LinkedHashSet<>();
 
         for (Evaluation derniere : dernieresEvaluations) {
-            AgregatNotes agregatDernier = agregat(notesParEvaluation, derniere.getId());
-            sommeDerniere = sommeDerniere.add(agregatDernier.somme());
-            nombreDerniere += agregatDernier.nombre();
-
             Evaluation precedente = evaluationPrecedente(derniere, evaluationsParEnseignement);
-            if (precedente != null) {
-                AgregatNotes agregatPrecedent = agregat(notesParEvaluation, precedente.getId());
-                sommePrecedente = sommePrecedente.add(agregatPrecedent.somme());
-                nombrePrecedente += agregatPrecedent.nombre();
-                if (agregatPrecedent.nombre() > 0) {
-                    libellesPrecedentes.add(precedente.getLibelle());
+            if (precedente == null) {
+                continue;
+            }
+            Map<Long, BigDecimal> notesDerniere = notesParEvaluationEtInscription.get(derniere.getId());
+            Map<Long, BigDecimal> notesPrecedente = notesParEvaluationEtInscription.get(precedente.getId());
+            if (notesDerniere == null || notesPrecedente == null) {
+                continue;
+            }
+            boolean paireTrouvee = false;
+            for (Map.Entry<Long, BigDecimal> note : notesDerniere.entrySet()) {
+                BigDecimal valeurPrecedente = notesPrecedente.get(note.getKey());
+                if (valeurPrecedente == null) {
+                    continue;
                 }
+                sommeDerniereComparaison = sommeDerniereComparaison.add(note.getValue());
+                sommePrecedenteComparaison = sommePrecedenteComparaison.add(valeurPrecedente);
+                nombreComparaison++;
+                paireTrouvee = true;
+            }
+            if (paireTrouvee) {
+                libellesPrecedentes.add(precedente.getLibelle());
             }
         }
 
         String moyenneGenerale = "–";
         String comparaisonMoyenne = null;
         String tendanceMoyenne = null;
-        if (nombreDerniere > 0) {
-            BigDecimal moyenneDerniere = sommeDerniere.divide(BigDecimal.valueOf(nombreDerniere), 4,
-                    RoundingMode.HALF_UP);
+        if (nombreMoyenneGenerale > 0) {
+            BigDecimal moyenneDerniere = sommeMoyenneGenerale.divide(
+                    BigDecimal.valueOf(nombreMoyenneGenerale), 4, RoundingMode.HALF_UP);
             moyenneGenerale = formaterUnDecimal(moyenneDerniere);
-            if (nombrePrecedente > 0) {
-                BigDecimal moyennePrecedente = sommePrecedente.divide(BigDecimal.valueOf(nombrePrecedente), 4,
-                        RoundingMode.HALF_UP);
-                BigDecimal ecart = moyenneDerniere.subtract(moyennePrecedente).setScale(1, RoundingMode.HALF_UP);
+            if (nombreComparaison > 0) {
+                BigDecimal moyenneDerniereComparaison = sommeDerniereComparaison.divide(
+                        BigDecimal.valueOf(nombreComparaison), 4, RoundingMode.HALF_UP);
+                BigDecimal moyennePrecedente = sommePrecedenteComparaison.divide(
+                        BigDecimal.valueOf(nombreComparaison), 4, RoundingMode.HALF_UP);
+                BigDecimal ecart = moyenneDerniereComparaison
+                        .subtract(moyennePrecedente)
+                        .setScale(1, RoundingMode.HALF_UP);
                 String libellePrecedent = libellesPrecedentes.size() == 1
                         ? minusculeInitiale(libellesPrecedentes.iterator().next())
                         : "l'évaluation précédente";
@@ -306,6 +346,18 @@ public class DashboardEnseignantService {
                 urlSaisir,
                 List.copyOf(progressions)
         );
+    }
+
+    private List<Classe> ordonnerClasses(java.util.Collection<Classe> classes) {
+        return classes.stream()
+                .sorted(Comparator
+                        .comparingInt((Classe classe) -> {
+                            int index = ordreClasses.indexOf(classe.getNom());
+                            return index < 0 ? Integer.MAX_VALUE : index;
+                        })
+                        .thenComparing(Classe::getNom)
+                        .thenComparing(Classe::getId))
+                .toList();
     }
 
     private Evaluation evaluationPrecedente(Evaluation derniere, Map<Long, List<Evaluation>> parEnseignement) {
@@ -359,7 +411,7 @@ public class DashboardEnseignantService {
         return Character.toLowerCase(texte.charAt(0)) + texte.substring(1);
     }
 
-    private long nombre(Object valeur) {
+    private Long nombre(Object valeur) {
         if (valeur instanceof Number nombre) {
             return nombre.longValue();
         }
