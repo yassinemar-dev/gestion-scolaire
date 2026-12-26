@@ -9,10 +9,13 @@ import com.gestionscolaire.dto.InscriptionRecenteDto;
 import com.gestionscolaire.dto.ListeBulletinsDto;
 import com.gestionscolaire.dto.ListeElevesDto;
 import com.gestionscolaire.dto.NotesPageDto;
+import com.gestionscolaire.dto.ProgressionClasseDto;
 import com.gestionscolaire.dto.ResultatEnregistrementEleve;
 import com.gestionscolaire.dto.ResultatInscriptionDto;
+import com.gestionscolaire.dto.SeanceJourDto;
 import com.gestionscolaire.dto.SelectionBulletinDto;
 import com.gestionscolaire.dto.TableauBordAdminDto;
+import com.gestionscolaire.dto.TableauBordEnseignantDto;
 import com.gestionscolaire.dto.UtilisateurConnecteDto;
 import com.gestionscolaire.entity.Role;
 import com.gestionscolaire.entity.StatutInscription;
@@ -22,6 +25,7 @@ import com.gestionscolaire.service.BulletinPdfService;
 import com.gestionscolaire.service.BulletinService;
 import com.gestionscolaire.service.ComptePrincipal;
 import com.gestionscolaire.service.DashboardAdminService;
+import com.gestionscolaire.service.DashboardEnseignantService;
 import com.gestionscolaire.service.EleveService;
 import com.gestionscolaire.service.InscriptionService;
 import com.gestionscolaire.service.ProfilConnecteService;
@@ -102,6 +106,8 @@ class WebEtSecuriteTest {
     private BulletinPdfService bulletinPdfService;
     @MockitoBean
     private DashboardAdminService dashboardAdminService;
+    @MockitoBean
+    private DashboardEnseignantService dashboardEnseignantService;
 
     private final ComptePrincipal admin = compte(10L, Role.ADMIN);
     private final ComptePrincipal enseignant = compte(2L, Role.ENSEIGNANT);
@@ -113,6 +119,7 @@ class WebEtSecuriteTest {
         lenient().when(profilConnecteService.pour(any())).thenReturn(new UtilisateurConnecteDto(
                 "NC", "Nadia Chraibi", "Administratrice", "sarcelle"));
         lenient().when(dashboardAdminService.charger()).thenReturn(tableauBordDto());
+        lenient().when(dashboardEnseignantService.charger(any())).thenReturn(tableauBordEnseignantDto());
     }
 
     private TableauBordAdminDto tableauBordDto() {
@@ -138,6 +145,28 @@ class WebEtSecuriteTest {
                                 "2026-2027", LocalDate.of(2026, 12, 14), StatutInscription.VALIDEE),
                         new InscriptionRecenteDto(8L, "Lahlou", "Anas", "R131448902", "TC-3",
                                 "2026-2027", LocalDate.of(2026, 12, 11), StatutInscription.INCOMPLET))
+        );
+    }
+
+    private TableauBordEnseignantDto tableauBordEnseignantDto() {
+        return new TableauBordEnseignantDto(
+                "Lundi 14 décembre 2026 · Mathématiques",
+                4L, "4", "2AC-1, 2AC-3, 3AC-2, TC-3",
+                128L, "128",
+                3L, "3", "Devoir n°2 en cours", "baisse",
+                "12,3", "0,4 vs devoir n°1", "hausse",
+                "3 séances",
+                List.of(
+                        new SeanceJourDto(1L, "08:30–09:30", "3AC-2", "Salle 12"),
+                        new SeanceJourDto(2L, "10:30–12:30", "2AC-1", "Salle 07"),
+                        new SeanceJourDto(3L, "14:30–15:30", "TC-3", "Salle 21")),
+                "Saisie des notes – Devoir n°2",
+                "/enseignant/notes?classe=15&matiere=1&evaluation=254",
+                List.of(
+                        new ProgressionClasseDto(7L, "2AC-1", 1L, "Mathématiques", 110L, 34, 34, 100, "termine"),
+                        new ProgressionClasseDto(9L, "2AC-3", 1L, "Mathématiques", 146L, 13, 33, 39, "faible"),
+                        new ProgressionClasseDto(15L, "3AC-2", 1L, "Mathématiques", 254L, 24, 32, 75, "encours"),
+                        new ProgressionClasseDto(22L, "TC-3", 1L, "Mathématiques", 380L, 0, 29, 0, "vide"))
         );
     }
 
@@ -210,7 +239,11 @@ class WebEtSecuriteTest {
     @ParameterizedTest
     @MethodSource("pagesParRole")
     void chaque_role_accede_a_son_espace_et_est_refuse_sur_les_autres(Role role, String urlAutorisee) throws Exception {
-        String vueAttendue = role == Role.ADMIN ? "admin/tableau-de-bord" : "attente/tableau-de-bord";
+        String vueAttendue = switch (role) {
+            case ADMIN -> "admin/tableau-de-bord";
+            case ENSEIGNANT -> "enseignant/tableau-de-bord";
+            default -> "attente/tableau-de-bord";
+        };
         mockMvc.perform(get(urlAutorisee).with(user(compte(21L, role))))
                 .andExpect(status().isOk())
                 .andExpect(view().name(vueAttendue))
@@ -269,6 +302,52 @@ class WebEtSecuriteTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Aucune inscription récente.")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(
                         org.hamcrest.Matchers.containsString("par rapport à"))));
+    }
+
+    @Test
+    void l_enseignant_consulte_son_tableau_de_bord_avec_ses_classes_et_sa_progression() throws Exception {
+        var resultat = mockMvc.perform(get("/enseignant").with(user(enseignant)))
+                .andExpect(status().isOk())
+                .andExpect(view().name("enseignant/tableau-de-bord"))
+                .andExpect(model().attribute("salutation", "Bonjour " + enseignant.getPrenom()))
+                .andExpect(model().attributeExists("tableauBord"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Évaluations à saisir")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Devoir n°2 en cours")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("12,3")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("0,4 vs devoir n°1")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Emploi du temps du jour")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("3 séances")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("08:30–09:30")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Salle 12")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Saisie des notes – Devoir n°2")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("34/34")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("24/32")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("width:75%")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Saisir")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("evaluation=254")))
+                .andReturn();
+        TableauBordEnseignantDto tableau = (TableauBordEnseignantDto) resultat.getModelAndView()
+                .getModel().get("tableauBord");
+        assertThat(tableau.getUrlSaisir())
+                .isEqualTo("/enseignant/notes?classe=15&matiere=1&evaluation=254");
+    }
+
+    @Test
+    void le_tableau_de_bord_enseignant_affiche_les_etats_vides() throws Exception {
+        when(dashboardEnseignantService.charger(any())).thenReturn(new TableauBordEnseignantDto(
+                "Lundi 14 décembre 2026", 0L, "0", "", 0L, "0", 0L, "0",
+                "Toutes les notes sont saisies", "stable", "–", null, null,
+                "0 séance", List.of(), "Saisie des notes", null, List.of()));
+
+        mockMvc.perform(get("/enseignant").with(user(enseignant)))
+                .andExpect(status().isOk())
+                .andExpect(view().name("enseignant/tableau-de-bord"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Toutes les notes sont saisies")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Aucune séance aujourd'hui.")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        "Aucune évaluation à afficher.")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString(">Saisir<"))));
     }
 
     static Stream<Arguments> accesInterdits() {

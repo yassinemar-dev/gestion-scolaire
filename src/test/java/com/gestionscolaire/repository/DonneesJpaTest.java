@@ -37,7 +37,9 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -596,5 +598,95 @@ class DonneesJpaTest extends AbstractMySqlTest {
     void compter_inscriptions_sans_parent() {
         assertThat(inscriptionRepository.compterInscriptionsSansParent(annee.getId())).isEqualTo(4);
         assertThat(inscriptionRepository.compterInscriptionsSansParent(anneePrecedente.getId())).isZero();
+    }
+
+    @Test
+    void compter_effectifs_par_classe_enseignant_hors_transferes() {
+        List<Object[]> lignes = inscriptionRepository.compterEffectifsParClasseEnseignant(
+                annee.getId(), enseignant.getId(), StatutInscription.TRANSFERE);
+        Map<Long, Long> parClasse = new HashMap<>();
+        for (Object[] ligne : lignes) {
+            parClasse.put(((Number) ligne[0]).longValue(), ((Number) ligne[1]).longValue());
+        }
+        assertThat(parClasse).containsEntry(classe3ac2.getId(), 3L)
+                .containsEntry(classe1ac1.getId(), 2L)
+                .hasSize(2);
+
+        List<Object[]> autres = inscriptionRepository.compterEffectifsParClasseEnseignant(
+                annee.getId(), enseignant2.getId(), StatutInscription.TRANSFERE);
+        assertThat(autres).hasSize(1);
+        assertThat(((Number) autres.get(0)[0]).longValue()).isEqualTo(classe3ac2.getId());
+        assertThat(((Number) autres.get(0)[1]).longValue()).isEqualTo(3L);
+        assertThat(inscriptionRepository.compterEffectifsParClasseEnseignant(
+                anneePrecedente.getId(), enseignant.getId(), StatutInscription.TRANSFERE)).isEmpty();
+    }
+
+    @Test
+    void trouver_evaluations_pour_enseignant_et_semestre_avec_relations() {
+        List<Evaluation> evaluations = evaluationRepository.trouverPourEnseignantEtSemestre(
+                annee.getId(), enseignant.getId(), 1);
+
+        assertThat(evaluations).extracting(Evaluation::getId)
+                .containsExactly(math3ac2Devoir1.getId(), math1ac1Devoir1.getId(), math3ac2Devoir2.getId());
+        assertThat(evaluations).extracting(e -> e.getEnseignement().getClasse().getNom())
+                .containsExactly("3AC-2", "1AC-1", "3AC-2");
+        assertThat(evaluations).allMatch(e -> e.getEnseignement().getMatiere().getNom().equals("Mathématiques"));
+        assertThat(evaluations).extracting(Evaluation::getId).doesNotContain(
+                math3ac2Semestre2.getId(), pc3ac2Devoir1.getId());
+
+        List<Evaluation> autres = evaluationRepository.trouverPourEnseignantEtSemestre(
+                annee.getId(), enseignant2.getId(), 1);
+        assertThat(autres).extracting(Evaluation::getId).containsExactly(pc3ac2Devoir1.getId());
+        assertThat(evaluationRepository.trouverPourEnseignantEtSemestre(
+                anneePrecedente.getId(), enseignant.getId(), 1)).isEmpty();
+    }
+
+    @Test
+    void compter_et_sommer_notes_par_evaluation_enseignant_hors_transferes() {
+        List<Object[]> lignes = noteRepository.compterEtSommerParEvaluationEnseignant(
+                annee.getId(), enseignant.getId(), 1, StatutInscription.TRANSFERE);
+        Map<Long, Object[]> parEvaluation = new HashMap<>();
+        for (Object[] ligne : lignes) {
+            parEvaluation.put(((Number) ligne[0]).longValue(), ligne);
+        }
+
+        assertThat(parEvaluation).hasSize(3);
+        Object[] devoir1 = parEvaluation.get(math3ac2Devoir1.getId());
+        assertThat(((Number) devoir1[1]).longValue()).isEqualTo(2L);
+        assertThat((BigDecimal) devoir1[2]).isEqualByComparingTo("33");
+        Object[] devoir2 = parEvaluation.get(math3ac2Devoir2.getId());
+        assertThat(((Number) devoir2[1]).longValue()).isEqualTo(2L);
+        assertThat((BigDecimal) devoir2[2]).isEqualByComparingTo("27");
+        Object[] maths1ac1 = parEvaluation.get(math1ac1Devoir1.getId());
+        assertThat(((Number) maths1ac1[1]).longValue()).isEqualTo(1L);
+        assertThat((BigDecimal) maths1ac1[2]).isEqualByComparingTo("13");
+
+        List<Object[]> autres = noteRepository.compterEtSommerParEvaluationEnseignant(
+                annee.getId(), enseignant2.getId(), 1, StatutInscription.TRANSFERE);
+        assertThat(autres).hasSize(1);
+        assertThat(((Number) autres.get(0)[1]).longValue()).isEqualTo(1L);
+        assertThat((BigDecimal) autres.get(0)[2]).isEqualByComparingTo("14");
+        assertThat(noteRepository.compterEtSommerParEvaluationEnseignant(
+                anneePrecedente.getId(), enseignant.getId(), 1, StatutInscription.TRANSFERE)).isEmpty();
+    }
+
+    @Test
+    void trouver_seances_enseignant_et_jour_avec_relations() {
+        List<Seance> seances = seanceRepository.trouverPourEnseignantEtJour(
+                annee.getId(), enseignant.getId(), JourSemaine.LUNDI);
+
+        assertThat(seances).hasSize(1);
+        Seance seance = seances.get(0);
+        assertThat(seance.getSalle()).isEqualTo("Salle 12");
+        assertThat(seance.getHeureDebut()).isEqualTo(LocalTime.of(8, 30));
+        assertThat(seance.getHeureFin()).isEqualTo(LocalTime.of(9, 30));
+        assertThat(seance.getEnseignement().getClasse().getNom()).isEqualTo("3AC-2");
+        assertThat(seance.getEnseignement().getMatiere().getNom()).isEqualTo("Mathématiques");
+        assertThat(seanceRepository.trouverPourEnseignantEtJour(
+                annee.getId(), enseignant.getId(), JourSemaine.MARDI)).isEmpty();
+        assertThat(seanceRepository.trouverPourEnseignantEtJour(
+                annee.getId(), enseignant2.getId(), JourSemaine.LUNDI)).isEmpty();
+        assertThat(seanceRepository.trouverPourEnseignantEtJour(
+                anneePrecedente.getId(), enseignant.getId(), JourSemaine.LUNDI)).isEmpty();
     }
 }

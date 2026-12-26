@@ -43,4 +43,21 @@ public interface NoteRepository extends JpaRepository<Note, Long> {
                                          @Param("anneeId") Long anneeId,
                                          @Param("semestre") int semestre,
                                          @Param("statutExclu") StatutInscription statutExclu);
+
+    @Query("""
+            select n.evaluation.id, count(n.id), sum(n.valeur)
+            from Note n
+            join n.inscription i
+            where n.evaluation.enseignement.enseignant.id = :enseignantId
+              and n.evaluation.enseignement.classe.anneeScolaire.id = :anneeId
+              and n.evaluation.semestre = :semestre
+              and i.statut <> :statutExclu
+              and i.classe.id = n.evaluation.enseignement.classe.id
+              and i.anneeScolaire.id = :anneeId
+            group by n.evaluation.id
+            """)
+    List<Object[]> compterEtSommerParEvaluationEnseignant(@Param("anneeId") Long anneeId,
+                                                          @Param("enseignantId") Long enseignantId,
+                                                          @Param("semestre") int semestre,
+                                                          @Param("statutExclu") StatutInscription statutExclu);
 }

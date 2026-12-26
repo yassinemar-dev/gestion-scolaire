@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/gabarit :: head(${titre})}"></head>
+<body class="app-body">
+
+<aside th:replace="~{fragments/gabarit :: sidebar(${role}, ${active})}"></aside>
+
+<div class="app-contenu">
+    <header th:replace="~{fragments/gabarit :: topbar(${role}, ${filAriane}, ${recherche}, ${utilisateur})}"></header>
+
+    <main class="app-page app-page--dashboard">
+        <div class="entete-page entete-page--dashboard">
+            <div>
+                <h1 class="titre-page" th:text="${salutation}">Bonjour Karim</h1>
+                <p class="sous-titre-page" th:text="${tableauBord.sousTitre}">Lundi 14 décembre 2026 · Mathématiques</p>
+            </div>
+        </div>
+
+        <section class="grille-kpi" aria-label="Indicateurs de l'enseignant">
+            <article class="carte-kpi">
+                <p class="carte-kpi__label">Mes classes</p>
+                <p class="carte-kpi__valeur" th:text="${tableauBord.mesClassesFormate}">4</p>
+                <p class="carte-kpi__comparaison carte-kpi__comparaison--stable"
+                   th:text="${tableauBord.listeClasses}">2AC-1, 2AC-3, 3AC-2, TC-3</p>
+            </article>
+
+            <article class="carte-kpi">
+                <p class="carte-kpi__label">Élèves suivis</p>
+                <p class="carte-kpi__valeur" th:text="${tableauBord.elevesSuivisFormate}">128</p>
+            </article>
+
+            <article class="carte-kpi">
+                <p class="carte-kpi__label">Évaluations à saisir</p>
+                <p class="carte-kpi__valeur" th:text="${tableauBord.evaluationsASaisirFormate}">3</p>
+                <p class="carte-kpi__comparaison"
+                   th:classappend="${' carte-kpi__comparaison--' + tableauBord.typeSousTitreEvaluations}"
+                   th:text="${tableauBord.sousTitreEvaluations}">Devoir n°2 en cours</p>
+            </article>
+
+            <article class="carte-kpi">
+                <p class="carte-kpi__label">Moyenne générale</p>
+                <p class="carte-kpi__valeur" th:text="${tableauBord.moyenneGenerale}">12,3</p>
+                <p class="carte-kpi__comparaison"
+                   th:if="${tableauBord.comparaisonMoyenne != null}"
+                   th:classappend="${tableauBord.tendanceMoyenne != null ? ' carte-kpi__comparaison--' + tableauBord.tendanceMoyenne : ''}">
+                    <span class="carte-kpi__tendance" th:if="${tableauBord.tendanceMoyenne == 'hausse'}" aria-hidden="true">▲</span>
+                    <span class="carte-kpi__tendance" th:if="${tableauBord.tendanceMoyenne == 'baisse'}" aria-hidden="true">▼</span>
+                    <span th:text="${tableauBord.comparaisonMoyenne}">0,4 vs devoir n°1</span>
+                </p>
+            </article>
+        </section>
+
+        <div class="grille-dashboard grille-dashboard--enseignant">
+            <section class="carte-dashboard carte-emploi-du-temps" aria-labelledby="titre-emploi-du-jour">
+                <header class="carte-dashboard__entete">
+                    <h2 class="carte-dashboard__titre" id="titre-emploi-du-jour">Emploi du temps du jour</h2>
+                    <span class="carte-dashboard__meta" th:text="${tableauBord.nombreSeances}">3 séances</span>
+                </header>
+                <div class="carte-dashboard__corps carte-emploi-du-temps__corps">
+                    <p class="dashboard-vide" th:if="${#lists.isEmpty(tableauBord.seances)}">
+                        Aucune séance aujourd'hui.
+                    </p>
+                    <div class="seances-liste" th:if="${!#lists.isEmpty(tableauBord.seances)}">
+                        <div class="seance-ligne" th:each="seance : ${tableauBord.seances}">
+                            <span class="seance-ligne__horaire" th:text="${seance.horaire}">08:30–09:30</span>
+                            <div class="seance-ligne__details">
+                                <span class="seance-ligne__classe" th:text="${seance.classe}">3AC-2</span>
+                                <span class="seance-ligne__salle" th:text="${seance.salle}">Salle 12</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="carte-dashboard carte-progression" aria-labelledby="titre-progression">
+                <header class="carte-dashboard__entete">
+                    <h2 class="carte-dashboard__titre" id="titre-progression"
+                        th:text="${tableauBord.titreProgression}">Saisie des notes – Devoir n°2</h2>
+                    <a class="lien-dashboard" th:if="${tableauBord.urlSaisir != null}"
+                       th:href="${tableauBord.urlSaisir}">Saisir</a>
+                </header>
+                <p class="dashboard-vide" th:if="${#lists.isEmpty(tableauBord.progressions)}">
+                    Aucune évaluation à afficher.
+                </p>
+                <div class="tableau-progression__conteneur" th:if="${!#lists.isEmpty(tableauBord.progressions)}">
+                    <table class="tableau-progression">
+                        <colgroup>
+                            <col class="col-progression-classe">
+                            <col class="col-progression-barre">
+                        </colgroup>
+                        <thead>
+                        <tr>
+                            <th scope="col">Classe</th>
+                            <th scope="col">Progression</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="progression : ${tableauBord.progressions}">
+                            <td th:text="${progression.classeNom}">3AC-2</td>
+                            <td>
+                                <div class="progression">
+                                    <div class="progression__piste">
+                                        <div class="progression__barre"
+                                             th:classappend="${' progression__barre--' + progression.styleBarre}"
+                                             th:style="'width:' + ${progression.pourcentage} + '%'"></div>
+                                    </div>
+                                    <span class="progression__texte" th:text="${progression.progressionTexte}">24/32</span>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+
+</body>
+</html>
