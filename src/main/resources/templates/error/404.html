@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/gabarit :: head('Page introuvable')}"></head>
+<body class="page-erreur-body">
+<main th:replace="~{error/fragments :: erreur(404, 'Page introuvable', 'La page demandée est introuvable ou n’est plus disponible.')}"></main>
+</body>
+</html>

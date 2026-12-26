@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/gabarit :: head('Erreur interne')}"></head>
+<body class="page-erreur-body">
+<main th:replace="~{error/fragments :: erreur(500, 'Erreur interne', 'Une erreur inattendue est survenue. Veuillez réessayer ou contacter le secrétariat.')}"></main>
+</body>
+</html>
