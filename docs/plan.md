@@ -17,6 +17,8 @@ avant l'initialisation du projet.
 - **Saisie des notes (étape 8)** : vérifier côté serveur que l'inscription notée
   appartient bien à la classe de l'évaluation, en plus de l'appartenance de
   l'enseignant à la classe et à la matière.
+- **Pages d'erreur (étape 13)** : ajouter aussi une page d'erreur 500 propre,
+  en plus des pages 403 et 404.
 - Un parent saisi avec un e-mail déjà utilisé par un autre parent est réutilisé
   (frères et sœurs). Si l'e-mail appartient à un autre rôle, une erreur est affichée.
 - Les comptes de connexion des élèves et parents sans accès sont inactifs et peuvent
@@ -56,7 +58,7 @@ avant l'initialisation du projet.
 | 10 | `feature/dashboard-admin` | Tableau de bord administrateur (écran 02) |
 | 11 | `feature/dashboard-enseignant` | Tableau de bord enseignant (écran 06) |
 | 12 | `feature/dashboards-eleve-parent` | Tableaux de bord élève et parent (écrans 08 et 09) |
-| 13 | `feature/securite-documentation` | Revue de sécurité, 403/404, docs, GitHub Actions |
+| 13 | `feature/securite-documentation` | Revue de sécurité, pages 403/404/500, docs, GitHub Actions |
 
 ### Architecture et règles
 

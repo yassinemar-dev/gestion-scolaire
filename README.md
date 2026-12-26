@@ -6,7 +6,7 @@ Spring MVC, Thymeleaf, Spring Security, Spring Data JPA, Flyway et MySQL 8.
 Ce dépôt est développé étape par étape à partir des 10 maquettes du dossier
 `maquettes/`. Le plan et les décisions sont dans [`docs/plan.md`](docs/plan.md).
 
-## État actuel : étape 6 — ajout et modification d'un élève
+## État actuel : étape 7 — inscriptions
 
 - Projet Maven Spring Boot configuré pour Java 21, MySQL 8 fourni par Docker Compose.
 - Écran 01 relié à Spring Security (CSRF, rôles, déconnexion POST).
@@ -14,10 +14,11 @@ Ce dépôt est développé étape par étape à partir des 10 maquettes du dossi
   (voir [`docs/schema.md`](docs/schema.md)).
 - Données de démonstration reproductibles en profil `dev` : 1 248 élèves, 74 enseignants,
   38 classes, 9 matières.
-- Liste des élèves admin sur `/admin/eleves` : recherche, filtres classe/statut
-  combinables, pagination par 10 côté base, export CSV UTF-8 protégé contre les formules.
-- **Ajout et modification d'un élève** (écran 04) : formulaire validé, parent réutilisé
-  ou créé, compte inactif, inscription `EN_ATTENTE`, transaction unique.
+- Liste des élèves admin sur `/admin/eleves` : recherche, filtres, pagination par 10,
+  export CSV UTF-8, ajout et modification d'un élève.
+- **Inscriptions** sur `/admin/inscriptions` (écran 05) : validation des inscriptions
+  en attente ou incomplètes, création si nécessaire, contrôle du parent et des notes,
+  protection contre les doubles clics, 5 inscriptions récentes calculées.
 - Bootstrap 5.3.9, CSS, JavaScript et police Inter servis localement (aucun CDN).
 
 ## Prérequis
@@ -172,6 +173,28 @@ ne sont jamais recréées si des élèves existent déjà. Pour les régénérer
   en français. En cas de succès, redirection vers la liste filtrée sur le code Massar
   avec message de confirmation.
 
+## Inscriptions (étape 7)
+
+- URL : `http://localhost:8081/admin/inscriptions`, réservée à l'admin.
+- L'année scolaire est choisie en premier ; sa modification recharge la page avec les
+  classes et les élèves inscriptibles pour cette année.
+- La liste « Élève » ne contient que les élèves sans inscription pour l'année ou dont
+  l'inscription est `EN_ATTENTE` ou `INCOMPLET` (jamais `VALIDEE` ni `TRANSFERE`).
+  Chaque option affiche prénom, nom et code Massar ; un champ de recherche local filtre
+  la liste (insensible à la casse et aux accents).
+- Règles serveur à la validation :
+  - `EN_ATTENTE` → `VALIDEE` avec la classe sélectionnée ;
+  - aucune inscription → création d'une inscription `VALIDEE` ;
+  - `INCOMPLET` → validation uniquement si un parent est rattaché, sinon message clair ;
+  - `VALIDEE` ou `TRANSFERE` → refus, même en cas de requête forgée ;
+  - changement de classe refusé si l'inscription possède déjà des notes ;
+  - la classe doit exister et appartenir à l'année choisie ;
+  - `date_inscription` est fixée à la date de démo (`14/12/2026`).
+- Double clic : un verrou pessimiste sur l'élève sérialise les requêtes simultanées ;
+  la seconde est refusée proprement, sans doublon et sans erreur 500.
+- « Inscriptions récentes » affiche les 5 dernières inscriptions calculées depuis la
+  base, triées par date décroissante puis par identifiant croissant.
+
 ## Base de données
 
 - Image : `mysql:8.4` (service `db` dans `compose.yaml`).
@@ -227,11 +250,12 @@ gestion-scolaire/
 │   ├── controller/
 │   │   ├── ConnexionController.java        # / et /login
 │   │   ├── TableauDeBordController.java    # pages d'attente par rôle
-│   │   └── EleveController.java            # liste, export, ajout, modification
+│   │   ├── EleveController.java            # liste, export, ajout, modification
+│   │   └── InscriptionController.java      # /admin/inscriptions
 │   ├── dto/
 │   │   ├── EleveListeDto.java               # lignes de la liste
 │   │   ├── EleveFormulaireDto.java          # formulaire validé (écran 04)
-│   │   └── ...                              # filtres, pagination, profil
+│   │   └── ...                              # filtres, pagination, profil, inscriptions
 │   ├── entity/                             # 16 entités JPA + enums métier
 │   ├── exception/RegleMetierException.java # erreurs métier affichées au formulaire
 │   ├── mapper/EleveMapper.java             # MapStruct vers EleveListeDto
@@ -241,6 +265,7 @@ gestion-scolaire/
 │       ├── UtilisateurDetailsService.java
 │       ├── ProfilConnecteService.java
 │       ├── EleveService.java                # liste, ajout, modification
+│       ├── InscriptionService.java          # validation et création d'inscriptions
 │       └── CsvElevesService.java            # export CSV sécurisé
 ├── src/main/resources/
 │   ├── application.yml                     # configuration commune
@@ -260,6 +285,7 @@ gestion-scolaire/
 │       ├── auth/connexion.html             # écran 01
 │       ├── admin/eleves/liste.html         # écran 03
 │       ├── admin/eleves/formulaire.html    # écran 04 (ajout et modification)
+│       ├── admin/inscriptions/index.html   # écran 05
 │       └── attente/tableau-de-bord.html    # pages d'attente par rôle
 ├── .env.example                            # modèle de configuration locale
 ├── .gitignore

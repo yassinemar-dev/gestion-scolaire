@@ -76,10 +76,18 @@ public class EleveListeDto {
     }
 
     public String getInitiales() {
-        return (premiereLettre(prenom) + premiereLettre(nom)).toUpperCase(Locale.ROOT);
+        return initiales(prenom, nom);
     }
 
     public String getCouleurAvatar() {
+        return couleurAvatar(id);
+    }
+
+    public static String initiales(String prenom, String nom) {
+        return (premiereLettre(prenom) + premiereLettre(nom)).toUpperCase(Locale.ROOT);
+    }
+
+    public static String couleurAvatar(Long id) {
         int index = id == null ? 0 : (int) Math.floorMod(id - 1, COULEURS_AVATAR.length);
         return COULEURS_AVATAR[index];
     }
@@ -102,7 +110,7 @@ public class EleveListeDto {
         };
     }
 
-    private String premiereLettre(String texte) {
+    private static String premiereLettre(String texte) {
         if (texte == null || texte.isBlank()) {
             return "";
         }

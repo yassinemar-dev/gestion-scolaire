@@ -1379,3 +1379,120 @@ select {
         grid-template-columns: 1fr;
     }
 }
+
+/* ==========================================================================
+   Inscriptions (écran 05)
+   ========================================================================== */
+.grille-inscriptions {
+    display: grid;
+    grid-template-columns: 415px minmax(0, 1fr);
+    gap: 22px;
+    align-items: start;
+}
+
+.carte-inscription {
+    margin-bottom: 0;
+}
+
+.carte-inscription__corps {
+    padding: 20px 24px 24px;
+}
+
+.carte-inscription__corps .groupe-form {
+    margin-bottom: 15px;
+}
+
+.champ-recherche-eleve {
+    height: 38px;
+    padding: 0 12px;
+    font-size: 13.5px;
+}
+
+.bouton-inscription {
+    width: 100%;
+    height: 42px;
+    margin-top: 5px;
+    font-size: 14px;
+}
+
+.tableau-recentes__conteneur {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.tableau-recentes {
+    width: 100%;
+    min-width: 560px;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.col-recente-eleve {
+    width: 37%;
+}
+
+.col-recente-classe {
+    width: 16%;
+}
+
+.col-recente-annee {
+    width: 20.5%;
+}
+
+.col-recente-statut {
+    width: 26.5%;
+}
+
+.tableau-recentes thead th {
+    padding: 12px 16px;
+    color: #667481;
+    background: #F7F9FB;
+    border-top: 1px solid #EDF1F4;
+    border-bottom: 1px solid #EDF1F4;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.35;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.tableau-recentes tbody td {
+    padding: 15.5px 16px;
+    overflow: hidden;
+    color: #1D2C38;
+    border-bottom: 1px solid #EEF2F5;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+.tableau-recentes tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.tableau-recentes tbody tr:hover td {
+    background: #FAFCFD;
+}
+
+.tableau-recentes__vide {
+    padding: 40px 16px !important;
+    color: #7A8793 !important;
+    text-align: center;
+    white-space: normal !important;
+}
+
+@media (max-width: 1420px) {
+    .grille-inscriptions {
+        grid-template-columns: 360px minmax(0, 1fr);
+        gap: 18px;
+    }
+}
+
+@media (max-width: 1050px) {
+    .grille-inscriptions {
+        grid-template-columns: 1fr;
+    }
+}

@@ -69,4 +69,13 @@ public interface InscriptionRepository extends JpaRepository<Inscription, Long> 
                                            @Param("q") String q,
                                            @Param("classeId") Long classeId,
                                            @Param("statut") StatutInscription statut);
+
+    @Query("""
+            select i from Inscription i
+            join fetch i.eleve e
+            join fetch i.classe c
+            join fetch i.anneeScolaire a
+            order by i.dateInscription desc, i.id asc
+            """)
+    List<Inscription> rechercherRecentes(Pageable pageable);
 }

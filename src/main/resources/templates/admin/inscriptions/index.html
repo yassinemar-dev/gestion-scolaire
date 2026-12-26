@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/gabarit :: head(${titre})}"></head>
+<body class="app-body">
+
+<aside th:replace="~{fragments/gabarit :: sidebar(${role}, ${active})}"></aside>
+
+<div class="app-contenu">
+    <header th:replace="~{fragments/gabarit :: topbar(${role}, ${filAriane}, ${recherche}, ${utilisateur})}"></header>
+
+    <main class="app-page">
+        <div class="entete-page">
+            <div>
+                <h1 class="titre-page">Inscriptions</h1>
+                <p class="sous-titre-page">Associer un élève à une classe pour l'année scolaire.</p>
+            </div>
+        </div>
+
+        <div class="alerte-formulaire alerte-formulaire--succes" role="status"
+             th:if="${succes != null}" th:text="${succes}">Inscription validée.</div>
+
+        <div class="alerte-formulaire alerte-formulaire--erreur" role="alert"
+             th:if="${erreur != null}" th:text="${erreur}">Erreur.</div>
+
+        <div class="grille-inscriptions">
+            <section class="carte-formulaire carte-inscription" aria-labelledby="titre-nouvelle-inscription">
+                <div class="carte-formulaire__entete">
+                    <h2 class="carte-formulaire__titre" id="titre-nouvelle-inscription">Nouvelle inscription</h2>
+                </div>
+                <div class="carte-inscription__corps">
+                    <form id="formulaire-inscription" th:action="@{/admin/inscriptions}" method="post">
+                        <div class="groupe-form">
+                            <label class="etiquette-form" for="eleveId">Élève <span class="obligatoire">*</span></label>
+                            <input type="search" id="recherche-eleve" class="champ-form champ-recherche-eleve"
+                                   placeholder="Rechercher un nom, un prénom ou un code Massar"
+                                   aria-label="Rechercher un élève" autocomplete="off"
+                                   data-recherche-eleve="#eleveId">
+                            <select id="eleveId" name="eleveId" class="champ-form champ-form--select" required>
+                                <option value="">Sélectionner...</option>
+                                <option th:each="eleve : ${inscriptionsPage.eleves}"
+                                        th:value="${eleve.id}" th:text="${eleve.libelle}"
+                                        th:selected="${eleve.id == inscriptionsPage.eleveId}">Lina Benali — R132056718</option>
+                            </select>
+                            <p class="aide-champ" id="aucun-eleve-trouve" hidden>Aucun élève ne correspond à cette recherche.</p>
+                            <p class="aide-champ"
+                               th:if="${inscriptionsPage.anneeId != null and #lists.isEmpty(inscriptionsPage.eleves)}">
+                                Aucun élève à inscrire pour cette année.
+                            </p>
+                        </div>
+
+                        <div class="groupe-form">
+                            <label class="etiquette-form" for="classeId">Classe <span class="obligatoire">*</span></label>
+                            <select id="classeId" name="classeId" class="champ-form champ-form--select" required>
+                                <option value="">Sélectionner...</option>
+                                <option th:each="classe : ${inscriptionsPage.classes}"
+                                        th:value="${classe.id}" th:text="${classe.nom}"
+                                        th:selected="${classe.id == inscriptionsPage.classeId}">3AC-2</option>
+                            </select>
+                        </div>
+
+                        <div class="groupe-form">
+                            <label class="etiquette-form" for="anneeId">Année scolaire <span class="obligatoire">*</span></label>
+                            <select id="anneeId" name="anneeId" class="champ-form champ-form--select"
+                                    required data-recharge-annee>
+                                <option value="">Sélectionner...</option>
+                                <option th:each="annee : ${inscriptionsPage.annees}"
+                                        th:value="${annee.id}" th:text="${annee.libelle}"
+                                        th:selected="${annee.id == inscriptionsPage.anneeId}">2026-2027</option>
+                            </select>
+                        </div>
+
+                        <button type="submit" class="bouton-admin bouton-admin--primaire bouton-inscription">
+                            Inscrire l'élève
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <section class="carte-formulaire carte-inscription" aria-labelledby="titre-inscriptions-recentes">
+                <div class="carte-formulaire__entete">
+                    <h2 class="carte-formulaire__titre" id="titre-inscriptions-recentes">Inscriptions récentes</h2>
+                </div>
+                <div class="tableau-recentes__conteneur">
+                    <table class="tableau-recentes">
+                        <colgroup>
+                            <col class="col-recente-eleve">
+                            <col class="col-recente-classe">
+                            <col class="col-recente-annee">
+                            <col class="col-recente-statut">
+                        </colgroup>
+                        <thead>
+                        <tr>
+                            <th scope="col">Élève</th>
+                            <th scope="col">Classe</th>
+                            <th scope="col">Année</th>
+                            <th scope="col">Statut</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(inscriptionsPage.recentes)}">
+                            <td colspan="4" class="tableau-recentes__vide">Aucune inscription récente.</td>
+                        </tr>
+                        <tr th:each="inscription : ${inscriptionsPage.recentes}">
+                            <td>
+                                <div class="cellule-eleve">
+                                    <span th:replace="~{fragments/gabarit :: avatar(${inscription.initiales}, ${inscription.couleurAvatar})}"></span>
+                                    <span class="cellule-eleve__texte">
+                                        <span class="cellule-eleve__nom" th:text="${inscription.prenom + ' ' + inscription.nom}">Salma El Amrani</span>
+                                        <span class="cellule-eleve__code" th:text="${inscription.dateFormatee}">14 déc. 2026</span>
+                                    </span>
+                                </div>
+                            </td>
+                            <td th:text="${inscription.classe}">3AC-2</td>
+                            <td th:text="${inscription.anneeLibelle}">2026-2027</td>
+                            <td>
+                                <span th:replace="~{fragments/gabarit :: badge(${inscription.typeBadge}, ${inscription.libelleStatut})}"></span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+
+</body>
+</html>
