@@ -3,7 +3,10 @@ package com.gestionscolaire.controller;
 import com.gestionscolaire.config.SecurityConfig;
 import com.gestionscolaire.dto.AlerteDashboardDto;
 import com.gestionscolaire.dto.BulletinDto;
+import com.gestionscolaire.dto.CoursJourDto;
+import com.gestionscolaire.dto.DerniereNoteDto;
 import com.gestionscolaire.dto.EffectifNiveauDto;
+import com.gestionscolaire.dto.EnfantDashboardDto;
 import com.gestionscolaire.dto.InscriptionsPageDto;
 import com.gestionscolaire.dto.InscriptionRecenteDto;
 import com.gestionscolaire.dto.ListeBulletinsDto;
@@ -15,7 +18,9 @@ import com.gestionscolaire.dto.ResultatInscriptionDto;
 import com.gestionscolaire.dto.SeanceJourDto;
 import com.gestionscolaire.dto.SelectionBulletinDto;
 import com.gestionscolaire.dto.TableauBordAdminDto;
+import com.gestionscolaire.dto.TableauBordEleveDto;
 import com.gestionscolaire.dto.TableauBordEnseignantDto;
+import com.gestionscolaire.dto.TableauBordParentDto;
 import com.gestionscolaire.dto.UtilisateurConnecteDto;
 import com.gestionscolaire.entity.Role;
 import com.gestionscolaire.entity.StatutInscription;
@@ -25,7 +30,9 @@ import com.gestionscolaire.service.BulletinPdfService;
 import com.gestionscolaire.service.BulletinService;
 import com.gestionscolaire.service.ComptePrincipal;
 import com.gestionscolaire.service.DashboardAdminService;
+import com.gestionscolaire.service.DashboardEleveService;
 import com.gestionscolaire.service.DashboardEnseignantService;
+import com.gestionscolaire.service.DashboardParentService;
 import com.gestionscolaire.service.EleveService;
 import com.gestionscolaire.service.InscriptionService;
 import com.gestionscolaire.service.ProfilConnecteService;
@@ -108,6 +115,10 @@ class WebEtSecuriteTest {
     private DashboardAdminService dashboardAdminService;
     @MockitoBean
     private DashboardEnseignantService dashboardEnseignantService;
+    @MockitoBean
+    private DashboardEleveService dashboardEleveService;
+    @MockitoBean
+    private DashboardParentService dashboardParentService;
 
     private final ComptePrincipal admin = compte(10L, Role.ADMIN);
     private final ComptePrincipal enseignant = compte(2L, Role.ENSEIGNANT);
@@ -120,6 +131,8 @@ class WebEtSecuriteTest {
                 "NC", "Nadia Chraibi", "Administratrice", "sarcelle"));
         lenient().when(dashboardAdminService.charger()).thenReturn(tableauBordDto());
         lenient().when(dashboardEnseignantService.charger(any())).thenReturn(tableauBordEnseignantDto());
+        lenient().when(dashboardEleveService.charger(any())).thenReturn(tableauBordEleveDto());
+        lenient().when(dashboardParentService.charger(any())).thenReturn(tableauBordParentDto());
     }
 
     private TableauBordAdminDto tableauBordDto() {
@@ -167,6 +180,43 @@ class WebEtSecuriteTest {
                         new ProgressionClasseDto(7L, "2AC-1", 1L, "Mathématiques", 110L, 34, 34, 100, "termine"),
                         new ProgressionClasseDto(9L, "2AC-3", 1L, "Mathématiques", 146L, 13, 33, 39, "faible"),
                         new ProgressionClasseDto(22L, "TC-3", 1L, "Mathématiques", 380L, 0, 29, 0, "vide"))
+        );
+    }
+
+    private TableauBordEleveDto tableauBordEleveDto() {
+        return new TableauBordEleveDto(
+                "3AC-2 · Massar R132056718",
+                "14,31", "Semestre 1",
+                "4e / 32", "▲ 2 places", "hausse",
+                "2", "demi-journées, dont 1 justifiée",
+                "Physique-Chimie", "mardi 15 décembre",
+                List.of(
+                        new DerniereNoteDto("Mathématiques", "Devoir n°2", "10 déc.", "16", "succes"),
+                        new DerniereNoteDto("Physique-Chimie", "Devoir n°2", "9 déc.", "15", "succes"),
+                        new DerniereNoteDto("Français", "Devoir n°2", "8 déc.", "13,5", "attention"),
+                        new DerniereNoteDto("Histoire-Géographie", "Contrôle", "7 déc.", "9,5", "danger")),
+                List.of(
+                        new CoursJourDto("08:30", "Mathématiques", "Salle 12"),
+                        new CoursJourDto("09:30", "Français", "Salle 12"),
+                        new CoursJourDto("10:30", "Anglais", "Salle 05"),
+                        new CoursJourDto("14:30", "Sciences de la vie et de la Terre", "Labo 2"))
+        );
+    }
+
+    private TableauBordParentDto tableauBordParentDto() {
+        return new TableauBordParentDto(
+                "Suivi de vos enfants · Semestre 1",
+                List.of(
+                        new EnfantDashboardDto(1L, "Benali", "Lina", "LB", "vert",
+                                "3AC-2", "Collège", "14,31", "4e / 32", 2L, 1L, 1L),
+                        new EnfantDashboardDto(11L, "Benali", "Adam", "AB", "sarcelle",
+                                "1AC-1", "Collège", "13,20", "12e / 35", 1L, 0L, 1L)),
+                "Lina",
+                "/parent/bulletins/1",
+                List.of(
+                        new DerniereNoteDto("Mathématiques", "Devoir n°2", "10 déc.", "16", "succes"),
+                        new DerniereNoteDto("Physique-Chimie", "Devoir n°2", "9 déc.", "15", "succes"),
+                        new DerniereNoteDto("Français", "Devoir n°2", "8 déc.", "13,5", "attention"))
         );
     }
 
@@ -242,7 +292,8 @@ class WebEtSecuriteTest {
         String vueAttendue = switch (role) {
             case ADMIN -> "admin/tableau-de-bord";
             case ENSEIGNANT -> "enseignant/tableau-de-bord";
-            default -> "attente/tableau-de-bord";
+            case ELEVE -> "eleve/tableau-de-bord";
+            case PARENT -> "parent/tableau-de-bord";
         };
         mockMvc.perform(get(urlAutorisee).with(user(compte(21L, role))))
                 .andExpect(status().isOk())
@@ -348,6 +399,111 @@ class WebEtSecuriteTest {
                         "Aucune évaluation à afficher.")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(
                         org.hamcrest.Matchers.containsString(">Saisir<"))));
+    }
+
+    @Test
+    void l_eleve_consulte_son_tableau_de_bord_et_son_lien_bulletin() throws Exception {
+        when(profilConnecteService.pour(eleve)).thenReturn(new UtilisateurConnecteDto(
+                "LB", "Lina Benali", "Élève · 3AC-2", "orange"));
+
+        var resultat = mockMvc.perform(get("/eleve").with(user(eleve)))
+                .andExpect(status().isOk())
+                .andExpect(view().name("eleve/tableau-de-bord"))
+                .andExpect(model().attribute("salutation", "Bonjour " + eleve.getPrenom()))
+                .andExpect(model().attributeExists("tableauBord"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Élève · 3AC-2")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(">LB<")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        "3AC-2 · Massar R132056718")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("14,31")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Semestre 1")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("4e / 32")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("▲ 2 places")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        "demi-journées, dont 1 justifiée")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Physique-Chimie")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("mardi 15 décembre")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Dernières notes")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Mathématiques")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Devoir n°2")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("note-pill--danger")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Aujourd'hui")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("08:30")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        "Mathématiques · Salle 12")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        "Sciences de la vie et de la Terre · Labo 2")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Voir mon bulletin")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/eleve/bulletins\"")))
+                .andReturn();
+        assertThat(resultat.getModelAndView().getModel().get("tableauBord"))
+                .isInstanceOf(TableauBordEleveDto.class);
+    }
+
+    @Test
+    void le_tableau_de_bord_eleve_affiche_les_etats_vides_et_masque_l_evolution() throws Exception {
+        when(dashboardEleveService.charger(any())).thenReturn(new TableauBordEleveDto(
+                "3AC-2 · Massar R132056718", "–", "Semestre 1", "– / 32", null, null,
+                "0", "Aucune absence", "–", "Aucun devoir à venir", List.of(), List.of()));
+
+        mockMvc.perform(get("/eleve").with(user(eleve)))
+                .andExpect(status().isOk())
+                .andExpect(view().name("eleve/tableau-de-bord"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Aucune note pour le moment.")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Aucun cours aujourd'hui.")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Aucun devoir à venir")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("▲"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("note-pill--"))));
+    }
+
+    @Test
+    void le_parent_consulte_le_tableau_de_bord_de_ses_enfants_et_les_bulletins() throws Exception {
+        when(profilConnecteService.pour(parent)).thenReturn(new UtilisateurConnecteDto(
+                "KB", "Khalid Benali", "Parent", "bleu"));
+
+        var resultat = mockMvc.perform(get("/parent").with(user(parent)))
+                .andExpect(status().isOk())
+                .andExpect(view().name("parent/tableau-de-bord"))
+                .andExpect(model().attribute("salutation", "Bonjour M. " + parent.getNom()))
+                .andExpect(model().attributeExists("tableauBord"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Suivi de vos enfants · Semestre 1")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(">KB<")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Parent")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Lina Benali")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("3AC-2")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Collège")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("14,31 / 20")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Rang 4e sur 32")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Adam Benali")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("1AC-1")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("13,20 / 20")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("1 absence non justifiée")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Dernières notes de Lina")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("10 déc.")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Ouvrir le bulletin")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        "href=\"/parent/bulletins/1\"")))
+                .andReturn();
+        assertThat(resultat.getModelAndView().getModel().get("tableauBord"))
+                .isInstanceOf(TableauBordParentDto.class);
+    }
+
+    @Test
+    void le_tableau_de_bord_parent_sans_enfant_affiche_un_message_vide() throws Exception {
+        when(dashboardParentService.charger(any())).thenReturn(new TableauBordParentDto(
+                "Suivi de vos enfants · Semestre 1", List.of(), null, null, List.of()));
+
+        mockMvc.perform(get("/parent").with(user(parent)))
+                .andExpect(status().isOk())
+                .andExpect(view().name("parent/tableau-de-bord"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        "Aucun enfant rattaché à votre compte.")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("Ouvrir le bulletin"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("Dernières notes"))));
     }
 
     static Stream<Arguments> accesInterdits() {

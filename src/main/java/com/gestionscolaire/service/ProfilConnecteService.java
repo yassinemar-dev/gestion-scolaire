@@ -6,6 +6,7 @@ import com.gestionscolaire.entity.Matiere;
 import com.gestionscolaire.entity.Role;
 import com.gestionscolaire.repository.EnseignantRepository;
 import com.gestionscolaire.repository.EnseignementRepository;
+import com.gestionscolaire.repository.InscriptionRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,11 +18,14 @@ public class ProfilConnecteService {
 
     private final EnseignantRepository enseignantRepository;
     private final EnseignementRepository enseignementRepository;
+    private final InscriptionRepository inscriptionRepository;
 
     public ProfilConnecteService(EnseignantRepository enseignantRepository,
-                                 EnseignementRepository enseignementRepository) {
+                                 EnseignementRepository enseignementRepository,
+                                 InscriptionRepository inscriptionRepository) {
         this.enseignantRepository = enseignantRepository;
         this.enseignementRepository = enseignementRepository;
+        this.inscriptionRepository = inscriptionRepository;
     }
 
     @Transactional(readOnly = true)
@@ -32,7 +36,7 @@ public class ProfilConnecteService {
         String libelleRole = switch (compte.getRole()) {
             case ADMIN -> "Administratrice";
             case ENSEIGNANT -> libelleEnseignant(compte);
-            case ELEVE -> "Élève";
+            case ELEVE -> libelleEleve(compte);
             case PARENT -> "Parent";
         };
 
@@ -59,6 +63,12 @@ public class ProfilConnecteService {
             nom = "Maths";
         }
         return "Enseignant · " + nom;
+    }
+
+    private String libelleEleve(ComptePrincipal compte) {
+        return inscriptionRepository.trouverActiveParUtilisateurId(compte.getId())
+                .map(inscription -> "Élève · " + inscription.getClasse().getNom())
+                .orElse("Élève");
     }
 
     private String initiale(String texte) {

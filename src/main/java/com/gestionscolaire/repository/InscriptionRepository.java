@@ -15,6 +15,14 @@ public interface InscriptionRepository extends JpaRepository<Inscription, Long> 
 
     Optional<Inscription> findByEleveIdAndAnneeScolaireId(Long eleveId, Long anneeScolaireId);
 
+    @Query("""
+            select i from Inscription i
+            join fetch i.classe c
+            where i.eleve.utilisateur.id = :utilisateurId
+              and i.anneeScolaire.active = true
+            """)
+    Optional<Inscription> trouverActiveParUtilisateurId(@Param("utilisateurId") Long utilisateurId);
+
     List<Inscription> findByClasseIdAndAnneeScolaireIdOrderByIdAsc(Long classeId, Long anneeScolaireId);
 
     List<Inscription> findByAnneeScolaireId(Long anneeScolaireId);

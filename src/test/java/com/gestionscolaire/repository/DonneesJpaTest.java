@@ -40,6 +40,7 @@ import java.time.LocalTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -691,5 +692,122 @@ class DonneesJpaTest extends AbstractMySqlTest {
                 annee.getId(), enseignant2.getId(), JourSemaine.LUNDI)).isEmpty();
         assertThat(seanceRepository.trouverPourEnseignantEtJour(
                 anneePrecedente.getId(), enseignant.getId(), JourSemaine.LUNDI)).isEmpty();
+    }
+
+    @Test
+    void trouver_inscription_active_par_utilisateur() {
+        Optional<Inscription> inscriptionActive = inscriptionRepository.trouverActiveParUtilisateurId(
+                lina.getUtilisateur().getId());
+        assertThat(inscriptionActive).isPresent();
+        assertThat(inscriptionActive.get().getId()).isEqualTo(inscriptionLina.getId());
+        assertThat(inscriptionActive.get().getClasse().getNom()).isEqualTo("3AC-2");
+        assertThat(inscriptionRepository.trouverActiveParUtilisateurId(
+                utilisateurParent.getId())).isEmpty();
+    }
+
+    @Test
+    void compter_absences_et_justifiees_par_eleve() {
+        List<Object[]> lignes = absenceRepository.compterParEleve(
+                List.of(lina.getId(), omar.getId(), adam.getId()),
+                annee.getDateDebut(), annee.getDateFin());
+        Map<Long, long[]> parEleve = new HashMap<>();
+        for (Object[] ligne : lignes) {
+            parEleve.put(((Number) ligne[0]).longValue(), new long[]{
+                    ((Number) ligne[1]).longValue(),
+                    ligne[2] == null ? 0L : ((Number) ligne[2]).longValue()
+            });
+        }
+        assertThat(parEleve).containsOnlyKeys(lina.getId(), omar.getId());
+        assertThat(parEleve.get(lina.getId())).containsExactly(2L, 1L);
+        assertThat(parEleve.get(omar.getId())).containsExactly(1L, 0L);
+        assertThat(absenceRepository.compterParEleve(List.of(),
+                annee.getDateDebut(), annee.getDateFin())).isEmpty();
+        assertThat(absenceRepository.compterParEleve(List.of(lina.getId()),
+                anneePrecedente.getDateDebut(), anneePrecedente.getDateFin())).isEmpty();
+    }
+
+    @Test
+    void trouver_prochaines_evaluations_eleve_dans_sa_classe_et_son_semestre() {
+        Evaluation futur3ac2 = evaluationRepository.save(new Evaluation(enseignementMath3ac2, "Devoir n°3", 1,
+                LocalDate.of(2026, 12, 15), new BigDecimal("2")));
+        Evaluation futur1ac1 = evaluationRepository.save(new Evaluation(enseignementMath1ac1, "Devoir n°3", 1,
+                LocalDate.of(2026, 12, 16), new BigDecimal("2")));
+        evaluationRepository.save(new Evaluation(enseignementMath3ac2, "Devoir n°4", 2,
+                LocalDate.of(2026, 12, 17), new BigDecimal("2")));
+
+        List<Evaluation> pourLina = evaluationRepository.trouverProchainsPourEleve(
+                annee.getId(), lina.getId(), 1, LocalDate.of(2026, 12, 14),
+                StatutInscription.TRANSFERE, PageRequest.of(0, 2));
+        assertThat(pourLina).extracting(Evaluation::getId).containsExactly(futur3ac2.getId());
+        assertThat(pourLina.get(0).getEnseignement().getMatiere().getNom()).isEqualTo("Mathématiques");
+        assertThat(pourLina.get(0).getEnseignement().getClasse().getNom()).isEqualTo("3AC-2");
+
+        assertThat(evaluationRepository.trouverProchainsPourEleve(
+                annee.getId(), adam.getId(), 1, LocalDate.of(2026, 12, 14),
+                StatutInscription.TRANSFERE, PageRequest.of(0, 2)))
+                .extracting(Evaluation::getId).containsExactly(futur1ac1.getId());
+        assertThat(evaluationRepository.trouverProchainsPourEleve(
+                annee.getId(), lina.getId(), 1, LocalDate.of(2026, 12, 15),
+                StatutInscription.TRANSFERE, PageRequest.of(0, 2))).isEmpty();
+        assertThat(evaluationRepository.trouverProchainsPourEleve(
+                anneePrecedente.getId(), lina.getId(), 1, LocalDate.of(2026, 12, 14),
+                StatutInscription.TRANSFERE, PageRequest.of(0, 2))).isEmpty();
+        assertThat(evaluationRepository.trouverProchainsPourEleve(
+                annee.getId(), sansInscription.getId(), 1, LocalDate.of(2026, 12, 14),
+                StatutInscription.TRANSFERE, PageRequest.of(0, 2))).isEmpty();
+    }
+
+    @Test
+    void trouver_dernieres_notes_eleve_ordonnees_et_limitees() {
+        List<Object[]> pourLina = noteRepository.trouverDernieresNotesEleve(
+                lina.getId(), annee.getId(), 1, StatutInscription.TRANSFERE, PageRequest.of(0, 4));
+
+        assertThat(pourLina).hasSize(3);
+        assertThat(pourLina).extracting(ligne -> (String) ligne[0])
+                .containsExactly("Mathématiques", "Mathématiques", "Physique-Chimie");
+        assertThat(pourLina).extracting(ligne -> (String) ligne[1])
+                .containsExactly("Devoir n°2", "Devoir n°1", "Devoir n°1");
+        assertThat(pourLina).extracting(ligne -> (LocalDate) ligne[2])
+                .containsExactly(LocalDate.of(2026, 12, 10), LocalDate.of(2026, 11, 5),
+                        LocalDate.of(2026, 11, 4));
+        assertThat(pourLina).extracting(ligne -> (BigDecimal) ligne[3])
+                .containsExactly(new BigDecimal("15.00"), new BigDecimal("16.00"),
+                        new BigDecimal("14.00"));
+
+        List<Object[]> deuxDernieres = noteRepository.trouverDernieresNotesEleve(
+                lina.getId(), annee.getId(), 1, StatutInscription.TRANSFERE, PageRequest.of(0, 2));
+        assertThat(deuxDernieres).hasSize(2);
+        assertThat((BigDecimal) deuxDernieres.get(0)[3]).isEqualByComparingTo("15");
+        assertThat((BigDecimal) deuxDernieres.get(1)[3]).isEqualByComparingTo("16");
+
+        assertThat(noteRepository.trouverDernieresNotesEleve(
+                omar.getId(), annee.getId(), 1, StatutInscription.TRANSFERE, PageRequest.of(0, 10)))
+                .hasSize(2);
+        assertThat(noteRepository.trouverDernieresNotesEleve(
+                adam.getId(), annee.getId(), 1, StatutInscription.TRANSFERE, PageRequest.of(0, 10)))
+                .hasSize(1);
+        assertThat(noteRepository.trouverDernieresNotesEleve(
+                lina.getId(), annee.getId(), 2, StatutInscription.TRANSFERE, PageRequest.of(0, 10)))
+                .hasSize(1);
+        assertThat(noteRepository.trouverDernieresNotesEleve(
+                lina.getId(), anneePrecedente.getId(), 1, StatutInscription.TRANSFERE,
+                PageRequest.of(0, 10))).isEmpty();
+    }
+
+    @Test
+    void trouver_seances_eleve_et_jour() {
+        List<Seance> pourLina = seanceRepository.trouverPourEleveEtJour(
+                annee.getId(), lina.getId(), JourSemaine.LUNDI, StatutInscription.TRANSFERE);
+        assertThat(pourLina).hasSize(1);
+        assertThat(pourLina.get(0).getEnseignement().getMatiere().getNom()).isEqualTo("Mathématiques");
+        assertThat(pourLina.get(0).getEnseignement().getClasse().getNom()).isEqualTo("3AC-2");
+        assertThat(pourLina.get(0).getSalle()).isEqualTo("Salle 12");
+
+        assertThat(seanceRepository.trouverPourEleveEtJour(
+                annee.getId(), adam.getId(), JourSemaine.LUNDI, StatutInscription.TRANSFERE)).isEmpty();
+        assertThat(seanceRepository.trouverPourEleveEtJour(
+                annee.getId(), lina.getId(), JourSemaine.MARDI, StatutInscription.TRANSFERE)).isEmpty();
+        assertThat(seanceRepository.trouverPourEleveEtJour(
+                anneePrecedente.getId(), lina.getId(), JourSemaine.LUNDI, StatutInscription.TRANSFERE)).isEmpty();
     }
 }

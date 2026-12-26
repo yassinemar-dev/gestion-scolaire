@@ -3,6 +3,7 @@ package com.gestionscolaire.repository;
 import com.gestionscolaire.entity.Evaluation;
 import com.gestionscolaire.entity.StatutInscription;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -66,4 +67,28 @@ public interface EvaluationRepository extends JpaRepository<Evaluation, Long> {
     List<Evaluation> trouverPourEnseignantEtSemestre(@Param("anneeId") Long anneeId,
                                                      @Param("enseignantId") Long enseignantId,
                                                      @Param("semestre") int semestre);
+
+    @Query("""
+            select ev from Evaluation ev
+            join fetch ev.enseignement en
+            join fetch en.classe c
+            join fetch en.matiere m
+            where ev.semestre = :semestre
+              and ev.dateEvaluation > :dateReference
+              and c.anneeScolaire.id = :anneeId
+              and exists (
+                  select 1 from Inscription i
+                  where i.eleve.id = :eleveId
+                    and i.classe.id = c.id
+                    and i.anneeScolaire.id = :anneeId
+                    and i.statut <> :statutExclu
+              )
+            order by ev.dateEvaluation asc, ev.id asc
+            """)
+    List<Evaluation> trouverProchainsPourEleve(@Param("anneeId") Long anneeId,
+                                               @Param("eleveId") Long eleveId,
+                                               @Param("semestre") int semestre,
+                                               @Param("dateReference") LocalDate dateReference,
+                                               @Param("statutExclu") StatutInscription statutExclu,
+                                               Pageable pageable);
 }

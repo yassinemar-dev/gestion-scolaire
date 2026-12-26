@@ -6,7 +6,7 @@ Spring MVC, Thymeleaf, Spring Security, Spring Data JPA, Flyway et MySQL 8.
 Ce dépôt est développé étape par étape à partir des 10 maquettes du dossier
 `maquettes/`. Le plan et les décisions sont dans [`docs/plan.md`](docs/plan.md).
 
-## État actuel : étape 11 — tableau de bord enseignant
+## État actuel : étape 12 — tableaux de bord élève et parent
 
 - Projet Maven Spring Boot configuré pour Java 21, MySQL 8 fourni par Docker Compose.
 - Écran 01 relié à Spring Security (CSRF, rôles, déconnexion POST).
@@ -31,6 +31,9 @@ Ce dépôt est développé étape par étape à partir des 10 maquettes du dossi
   évaluations à saisir et progression de saisie par classe calculés depuis ses propres
   enseignements, lien direct vers la saisie des notes, 7 requêtes SQL pour le tableau
   de bord (9 au total avec le profil de la topbar).
+- **Tableaux de bord élève et parent** (écrans 08 et 09) : moyenne et rang repris de
+  `BulletinService`, absences, prochain devoir, dernières notes et emploi du jour
+  calculés depuis la base ; accès limité aux données de l'élève ou aux enfants du parent.
 - Bootstrap 5.3.9, CSS, JavaScript et police Inter servis localement (aucun CDN).
 
 ## Prérequis
@@ -329,6 +332,48 @@ ne sont jamais recréées si des élèves existent déjà. Pour les régénérer
   de l'enseignant sont chargées en une requête détaillée par évaluation et inscription,
   ce qui permet d'apparier exactement les élèves dans la tendance.
 
+## Tableaux de bord élève et parent (étape 12)
+
+- URLs : `/eleve` (rôle `ELEVE`) et `/parent` (rôle `PARENT`) ; les autres rôles
+  reçoivent un **403**. L'élève ne voit que ses données, le parent uniquement ses enfants.
+- **Moyenne et rang** : les deux tableaux de bord réutilisent `BulletinService` et
+  affichent les mêmes chiffres que le bulletin scolaire — Lina `14,31`, `4e / 32` ;
+  Adam `13,20`, `12e / 35`.
+- **Tableau de bord élève** (écran 08) :
+  - barre du haut `Élève · 3AC-2` (classe active déduite de l'inscription de l'année) ;
+  - en-tête `Bonjour Lina`, sous-titre `3AC-2 · Massar R132056718` et bouton
+    **Voir mon bulletin** → `/eleve/bulletins` ;
+  - 4 indicateurs : moyenne générale `14,31` (`Semestre 1`), rang `4e / 32` avec
+    l'évolution `▲ 2 places`, absences `2` (`demi-journées, dont 1 justifiée`) et
+    prochain devoir `Physique-Chimie` le `mardi 15 décembre` ;
+  - `Dernières notes` : 4 dernières notes du semestre (Mathématiques 16, Physique-Chimie
+    15, Français 13,5, Histoire-Géographie 9,5) avec pastilles colorées ;
+  - `Aujourd'hui` : 4 séances du lundi (`08:30` Mathématiques · Salle 12, `09:30`
+    Français · Salle 12, `10:30` Anglais · Salle 05, `14:30` Sciences de la vie et de la
+    Terre · Labo 2).
+  - **Évolution du rang** : aucun classement précédent n'existe en base. Le rang précédent
+    de Lina (`6`) est une **valeur de démo** déclarée dans `application-dev.yml` :
+    `app.demo.rang-precedent: 6`. Elle produit `▲ 2 places` ; si la propriété est absente,
+    vide ou invalide, l'indication est masquée.
+- **Tableau de bord parent** (écran 09) :
+  - en-tête `Bonjour M. Benali`, sous-titre `Suivi de vos enfants · Semestre 1` ;
+  - une carte par enfant (triée par identifiant) : avatar à initiales **blanches**
+    (Lina `LB` vert, Adam `AB` sarcelle), classe et cycle (`3AC-2 · Collège`,
+    `1AC-1 · Collège`), moyenne sur 20, rang (`Rang 4e sur 32`, `Rang 12e sur 35`) et
+    absence non justifiée calculée depuis la base (`1 absence non justifiée` chacun) ;
+  - `Dernières notes de Lina` : les 3 dernières notes de Lina avec date
+    (Mathématiques 16 le 10 déc., Physique-Chimie 15 le 9 déc., Français 13,5 le 8 déc.) ;
+  - lien **Ouvrir le bulletin** → `/parent/bulletins/{eleveId}` de l'enfant concerné.
+- Calculs depuis la base : absences et absences justifiées de l'année active, prochaine
+  évaluation après la date de démo dans la classe de l'élève, dernières notes du semestre
+  hors `TRANSFERE`, séances du jour de l'élève (`LUNDI` pour le 14/12/2026).
+- Écarts avec les maquettes : recherche globale absente des topbars élève et parent
+  (règle existante : réservée à l'admin), moyenne de Lina `14,31` au lieu de `14,50`,
+  nom complet `Physique-Chimie` et `Sciences de la vie et de la Terre` issu de la base,
+  Adam en `1AC-1 · Collège` (et non `6AEP-3 · Primaire`), troisième note du parent
+  `Français` (dernière note réelle) et absence non justifiée affichée pour chaque enfant
+  (la base en contient une pour Lina et une pour Adam).
+
 ## Base de données
 
 - Image : `mysql:8.4` (service `db` dans `compose.yaml`).
@@ -350,7 +395,7 @@ ne sont jamais recréées si des élèves existent déjà. Pour les régénérer
 
 | Profil | Usage | Particularités |
 |---|---|---|
-| `dev` | Développement local (défaut) | Cache Thymeleaf désactivé, logs `DEBUG`, comptes et données de démo créés, date de démo `14/12/2026`, année `2026-2027`, semestre 1, effectif de démo 2025-2026 `1212`, ordre des classes enseignant de la maquette 06 |
+| `dev` | Développement local (défaut) | Cache Thymeleaf désactivé, logs `DEBUG`, comptes et données de démo créés, date de démo `14/12/2026`, année `2026-2027`, semestre 1, effectif de démo 2025-2026 `1212`, ordre des classes enseignant de la maquette 06, rang précédent de Lina `6` |
 | `test` | Tests automatisés (`mvn verify`) | Cache activé, logs réduits, données de démo désactivées, MySQL 8.4 Testcontainers |
 
 Pour changer de profil : `SPRING_PROFILES_ACTIVE=test mvn spring-boot:run`.
@@ -383,7 +428,7 @@ gestion-scolaire/
 │   │   └── DonneesDemoInitializer.java     # données de démo reproductibles
 │   ├── controller/
 │   │   ├── ConnexionController.java        # / et /login
-│   │   ├── TableauDeBordController.java    # tableaux de bord admin/enseignant, attentes élève/parent
+│   │   ├── TableauDeBordController.java    # tableaux de bord admin, enseignant, élève et parent
 │   │   ├── EleveController.java            # liste, export, ajout, modification
 │   │   ├── InscriptionController.java      # /admin/inscriptions
 │   │   ├── SaisieNotesController.java      # /enseignant/notes et /admin/notes
@@ -408,6 +453,10 @@ gestion-scolaire/
 │       ├── BulletinPdfService.java          # rendu PDF A4 avec openhtmltopdf
 │       ├── DashboardAdminService.java       # calculs du tableau de bord admin
 │       ├── DashboardEnseignantService.java  # calculs du tableau de bord enseignant
+│       ├── DashboardEleveService.java       # calculs du tableau de bord élève
+│       ├── DashboardParentService.java      # calculs du tableau de bord parent
+│       ├── DashboardNotes.java              # mise en forme des dernières notes
+│       ├── DashboardAbsences.java           # comptage des absences par élève
 │       └── CsvElevesService.java            # export CSV sécurisé
 ├── src/main/resources/
 │   ├── application.yml                     # configuration commune
@@ -433,12 +482,13 @@ gestion-scolaire/
 │       ├── admin/inscriptions/index.html   # écran 05
 │       ├── admin/tableau-de-bord.html      # écran 02
 │       ├── enseignant/tableau-de-bord.html # écran 06
+│       ├── eleve/tableau-de-bord.html      # écran 08
+│       ├── parent/tableau-de-bord.html     # écran 09
 │       ├── notes/saisie.html               # écran 07
 │       ├── bulletins/bulletin.html         # écran 10
 │       ├── bulletins/admin-selection.html  # sélection admin + recherche
 │       ├── bulletins/parent-selection.html # enfants du parent
-│       ├── bulletins/document.html         # PDF et page d'impression A4
-│       └── attente/tableau-de-bord.html    # pages d'attente par rôle
+│       └── bulletins/document.html         # PDF et page d'impression A4
 ├── .env.example                            # modèle de configuration locale
 ├── .gitignore
 └── pom.xml

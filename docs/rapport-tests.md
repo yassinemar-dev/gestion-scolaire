@@ -2,8 +2,8 @@
 
 Date d'exécution : **26/12/2026**  
 Commande de référence : `mvn clean verify`
-Résultat final : **187 tests exécutés, 187 réussis, 0 échoué, 0 erreur, 0 ignoré — BUILD SUCCESS**
-Seuil JaCoCo : **55 % de lignes** (couverture réelle : **66,64 %**).
+Résultat final : **215 tests exécutés, 215 réussis, 0 échoué, 0 erreur, 0 ignoré — BUILD SUCCESS**
+Seuil JaCoCo : **55 % de lignes** (couverture réelle : **69,16 %**).
 
 Les tests utilisent le profil Spring `test`. Aucun test ne se connecte à la base de
 démonstration locale : les tests web et unitaires n'ont pas de base, et les tests de
@@ -30,17 +30,20 @@ pas chargés et `app.demo.enabled=false` est actif.
 
 | # | Groupe | Quoi | Pourquoi | Comment | Outil | Tests | Réussis | Échoués | Ignorés |
 |---|---|---|---|---|---:|---:|---:|---:|
-| 1 | Unitaires | Règles métier, validation des notes, moyennes, inscriptions, élèves, CSV, BCrypt, calculs des tableaux de bord admin et enseignant | Vérifier rapidement les règles sans base ni serveur | Objets réels + repositories mockés, `MockitoExtension` | JUnit Jupiter 6.1.3, Mockito 5.24.0, AssertJ | 98 | 98 | 0 | 0 |
-| 2 | Données | Contraintes SQL et requêtes des repositories, y compris les agrégats des tableaux de bord | Vérifier le schéma Flyway et les requêtes JPQL sur un vrai MySQL | `@DataJpaTest`, `@AutoConfigureTestDatabase(NONE)`, conteneur MySQL Testcontainers | Spring Data JPA Test, Testcontainers 2.0.5, MySQL 8.4 | 28 | 28 | 0 | 0 |
-| 3 | Web et sécurité | Accès anonyme, rôles, CSRF, contrôleurs, PDF, pages et rendu des tableaux de bord admin et enseignant | Vérifier le filtrage Spring Security et le comportement HTTP | `@WebMvcTest`, `MockMvc`, services mockés, `SecurityConfig` importée, `user()`/`csrf()` | Spring WebMVC Test, MockMvc, Spring Security Test 7.2.1 | 51 | 51 | 0 | 0 |
-| 4 | Intégration | Ajout → inscription, saisie → bulletin/PDF, rollback, double clic, 403 parent/enseignant, connexion BCrypt, tableaux de bord admin et enseignant | Vérifier l'application complète et les transactions réelles | `@SpringBootTest`, `MockMvc`, services et repositories réels, MySQL Testcontainers | Spring Boot Test, MockMvc, Security Test, Testcontainers 2.0.5 | 10 | 10 | 0 | 0 |
-| 5 | Couverture | Mesure JaCoCo et contrôle de seuil | Garantir un niveau minimal de couverture à chaque `verify` | Agent JaCoCo + rapport + règle `LINE COVEREDRATIO ≥ 0.55` au phase `verify` | `jacoco-maven-plugin` 0.8.13 | — (mesure les 187 tests ci-dessus) | — | — | — |
-| | **Total des tests automatisés** | | | | | **187** | **187** | **0** | **0** |
+| 1 | Unitaires | Règles métier, validation des notes, moyennes, inscriptions, élèves, CSV, BCrypt, profils, calculs des tableaux de bord admin, enseignant, élève et parent | Vérifier rapidement les règles sans base ni serveur | Objets réels + repositories mockés, `MockitoExtension` | JUnit Jupiter 6.1.3, Mockito 5.24.0, AssertJ | 115 | 115 | 0 | 0 |
+| 2 | Données | Contraintes SQL et requêtes des repositories, y compris les agrégats et les données des tableaux de bord | Vérifier le schéma Flyway et les requêtes JPQL sur un vrai MySQL | `@DataJpaTest`, `@AutoConfigureTestDatabase(NONE)`, conteneur MySQL Testcontainers | Spring Data JPA Test, Testcontainers 2.0.5, MySQL 8.4 | 33 | 33 | 0 | 0 |
+| 3 | Web et sécurité | Accès anonyme, rôles, CSRF, contrôleurs, PDF, pages et rendu des tableaux de bord admin, enseignant, élève et parent | Vérifier le filtrage Spring Security et le comportement HTTP | `@WebMvcTest`, `MockMvc`, services mockés, `SecurityConfig` importée, `user()`/`csrf()` | Spring WebMVC Test, MockMvc, Spring Security Test 7.2.1 | 55 | 55 | 0 | 0 |
+| 4 | Intégration | Ajout → inscription, saisie → bulletin/PDF, rollback, double clic, 403 parent/enseignant, connexion BCrypt, tableaux de bord admin, enseignant, élève et parent | Vérifier l'application complète et les transactions réelles | `@SpringBootTest`, `MockMvc`, services et repositories réels, MySQL Testcontainers | Spring Boot Test, MockMvc, Security Test, Testcontainers 2.0.5 | 12 | 12 | 0 | 0 |
+| 5 | Couverture | Mesure JaCoCo et contrôle de seuil | Garantir un niveau minimal de couverture à chaque `verify` | Agent JaCoCo + rapport + règle `LINE COVEREDRATIO ≥ 0.55` au phase `verify` | `jacoco-maven-plugin` 0.8.13 | — (mesure les 215 tests ci-dessus) | — | — | — |
+| | **Total des tests automatisés** | | | | | **215** | **215** | **0** | **0** |
 
-### Détail du groupe 1 — Unitaires (98 tests)
+### Détail du groupe 1 — Unitaires (115 tests)
 
 | Classe de test | Tests | Objet |
 |---|---:|---|
+| `DashboardEleveServiceTest` | 8 | Données de Lina (`14,31`, `4e / 32`, `▲ 2 places` avec le rang précédent `6`), absences `2` dont `1 justifiée`, prochain devoir `Physique-Chimie` le `mardi 15 décembre`, 4 dernières notes et 4 cours du jour, rang précédent absent/invalide masqué, baisse/stable/une place, états vides, dimanche sans séance, rôles refusés, profil introuvable et année inactive |
+| `DashboardParentServiceTest` | 5 | Enfants triés par identifiant (Lina puis Adam), moyennes/rangs issus des bulletins, `Rang 4e sur 32`, `Rang 12e sur 35`, absences par enfant, initiales/couleurs, 3 dernières notes de Lina et lien `/parent/bulletins/1`, parent sans enfant, rôles refusés, libellés au pluriel et rang absent masqué |
+| `ProfilConnecteServiceTest` | 4 | Libellé `Élève · 3AC-2` via l'inscription active, repli `Élève` sans inscription, libellés/couleurs parent et admin, abréviation `Enseignant · Maths` et repli `Enseignant` |
 | `DashboardEnseignantServiceTest` | 10 | KPI de Karim (4 classes, 128 élèves, 3 évaluations à saisir, moyenne 12,3), appariement des mêmes élèves pour la tendance (+1,0), propriétés 24/34/13/0 notes, ordre de la maquette 06 et repli alphabétique, styles et largeurs des barres, lien `Saisir` vers 3AC-2 / évaluation 254, 3 séances du lundi, états vides, bascule stable, baisse, libellés multiples, dimanche sans séance, rôles refusés et profil enseignant absent |
 | `SaisieNotesServiceTest` | 29 | Validation `-0,5`, `0`, `20`, `20,5`, `15,555`, `abc`, `15,`, vide ; normalisation ; moyenne provisoire ; mise à jour/suppression ; requêtes forgées ; rôles ; évaluation par défaut ; verrou |
 | `BulletinServiceTest` | 12 | Cas Lina `14,31`, pondération par évaluation et matière, note absente ignorée, matière sans note, classe sans note, coefficient nul, ex æquo, transféré exclu, accès élève/parent/enseignant, sélection admin |
@@ -52,7 +55,7 @@ pas chargés et `app.demo.enabled=false` est actif.
 | `UtilisateurDetailsServiceTest` | 2 | Chargement par e-mail (casse/espaces), compte inconnu |
 | `SecurityConfigTest` | 1 | Hachage BCrypt avec sel aléatoire et vérification `matches` |
 
-### Détail du groupe 2 — Données (28 tests)
+### Détail du groupe 2 — Données (33 tests)
 
 `DonneesJpaTest` vérifie sur MySQL 8.4 containerisé :
 
@@ -73,9 +76,14 @@ pas chargés et `app.demo.enabled=false` est actif.
   `compterInscriptionsSansParent`, `compterEffectifsParClasseEnseignant`,
   `trouverPourEnseignantEtSemestre`, `trouverNotesParEvaluationEtInscriptionEnseignant`
   (notes détaillées pour apparier les élèves) et `trouverPourEnseignantEtJour`
-  (enseignant et année filtrés, `TRANSFERE` exclu des effectifs et des notes).
+  (enseignant et année filtrés, `TRANSFERE` exclu des effectifs et des notes) ;
+- données élève/parent : `trouverActiveParUtilisateurId` (classe active),
+  `compterParEleve` (absences et absences justifiées par période),
+  `trouverProchainsPourEleve` (évaluation future de la classe, semestre et année),
+  `trouverDernieresNotesEleve` (tri par date décroissante, limite, `TRANSFERE` et
+  autre semestre exclus) et `trouverPourEleveEtJour` (séances du jour de la classe).
 
-### Détail du groupe 3 — Web et sécurité (51 tests)
+### Détail du groupe 3 — Web et sécurité (55 tests)
 
 `WebEtSecuriteTest` vérifie avec `MockMvc` :
 
@@ -99,9 +107,17 @@ pas chargés et `app.demo.enabled=false` est actif.
   (403 pour les autres rôles), salutation, 4 KPI, `Devoir n°2 en cours`, moyenne `12,3`
   et `Stable vs devoir n°1`, 3 séances, progression `24/32` en `width:75%` et `34/34`,
   lien `Saisir` vers `/enseignant/notes?classe=15&matiere=1&evaluation=254`, et états
-  vides sans séance ni évaluation.
+  vides sans séance ni évaluation ;
+- tableau de bord élève : vue `eleve/tableau-de-bord` pour `ELEVE` (403 pour les autres
+  rôles), topbar `Élève · 3AC-2`, `14,31`, `4e / 32`, `▲ 2 places`, absences, prochain
+  devoir, 4 dernières notes, 4 cours du jour, lien `/eleve/bulletins`, et états vides
+  sans évolution ni note ;
+- tableau de bord parent : vue `parent/tableau-de-bord` pour `PARENT` (403 pour les
+  autres rôles), `Bonjour M. …`, cartes Lina et Adam (`14,31 / 20`, `13,20 / 20`,
+  `Rang 4e sur 32`, absences), `Dernières notes de Lina`, lien
+  `/parent/bulletins/1`, et message vide sans enfant.
 
-### Détail du groupe 4 — Intégration (10 tests)
+### Détail du groupe 4 — Intégration (12 tests)
 
 `IntegrationTest` vérifie sur l'application complète et MySQL Testcontainers :
 
@@ -131,7 +147,16 @@ pas chargés et `app.demo.enabled=false` est actif.
     1 évaluation incomplète, moyenne `14,0` et `4,0 vs devoir n°1` (la tendance
     n'apparie que Lina, seule élève notée aux deux devoirs ; la note du devoir n°1
     d'Omar est ignorée), progression `1/2` à `50 %`, lien `Saisir` portant les
-    identifiants réels de l'enseignement.
+    identifiants réels de l'enseignement ;
+11. tableau de bord élève sur données réelles : vue `eleve/tableau-de-bord`, topbar
+    `Élève · 3AC-2`, moyenne et rang strictement égaux à ceux de `BulletinService`,
+    absences `2` dont `1 justifiée`, prochain devoir `Physique-Chimie` le
+    `mardi 15 décembre`, 2 dernières notes et 2 séances du jour, aucune donnée d'Omar,
+    évolution masquée en l'absence de configuration de rang précédent ;
+12. tableau de bord parent sur données réelles : seuls Lina et Adam apparaissent (Omar
+    est exclu), cartes triées, moyennes et rangs égaux à `BulletinService`, absences
+    non justifiées, 2 dernières notes de Lina, lien vers `/parent/bulletins/{id}` qui
+    ouvre le bulletin de Lina et renvoie 403 pour le bulletin d'Omar.
 
 ## 2. Cas importants et résultats observés
 
@@ -177,33 +202,42 @@ pas chargés et `app.demo.enabled=false` est actif.
 | Tableau de bord enseignant — lien Saisir | Dernière évaluation incomplète la plus avancée | `/enseignant/notes?classe=15&matiere=1&evaluation=254` (3AC-2, Devoir n°2) | `DashboardEnseignantServiceTest`, `WebEtSecuriteTest`, vérification navigateur |
 | Tableau de bord enseignant — périmètre | Aucune classe, séance ou note d'un autre enseignant | 0 donnée de `1AC-1` / autre enseignant ; 1 classe et 2 séances pour Karim en intégration | `IntegrationTest` |
 | Tableau de bord enseignant — états limites | Sans classe, sans note, tout saisi, moyenne en baisse, dimanche | `–`, 0 %, 8 évaluations à saisir, `Toutes les notes sont saisies`, `10,0` / `2,0`, `0 séance` sans requête | `DashboardEnseignantServiceTest` |
+| Tableau de bord élève — Lina, démo | `14,31`, `4e / 32`, `▲ 2 places`, `2` absences dont `1 justifiée`, prochain devoir le `mardi 15 décembre`, 4 notes, 4 cours | Toutes les valeurs et listes conformes, badge `succes`/`attention`/`danger`, pastilles et séances exactes | `DashboardEleveServiceTest`, `IntegrationTest`, vérification navigateur |
+| Tableau de bord élève — évolution du rang | `▲ 2 places` avec précédent `6`, indications masquées sans précédent ou invalide | `6 → 4` : `▲ 2 places` ; `2 → 4` : `▼ 2 places` ; `4 → 4` : `Stable` ; `5 → 4` : `▲ 1 place` ; `""`, `abc`, `0`, `-3` : `null` | `DashboardEleveServiceTest` |
+| Tableau de bord élève — états limites | Sans note, sans devoir, sans cours, dimanche, absence unique, aucune absence | `–` / `Aucun devoir à venir`, listes vides, `0 séance`, `1 demi-journée`, `Aucune absence` | `DashboardEleveServiceTest`, `WebEtSecuriteTest` |
+| Tableau de bord parent — enfants | Seuls les enfants rattachés, triés par identifiant, moyennes/rangs identiques aux bulletins | Lina puis Adam ; `14,31` / `4e sur 32`, `13,20` / `12e sur 35`, absence non justifiée de chacun, 3 notes de Lina, lien `/parent/bulletins/1` | `DashboardParentServiceTest`, `IntegrationTest`, vérification navigateur |
+| Tableau de bord parent — sans enfant | Tableau vide, aucune requête de notes ni d'absences | `Aucun enfant rattaché à votre compte.`, listes vides, `urlBulletin=null` | `DashboardParentServiceTest`, `WebEtSecuriteTest` |
+| Tableau de bord parent — accès | Un parent ne voit pas l'enfant d'un autre | Omar absent de la page ; `/parent/bulletins/{omar}` en 403 | `IntegrationTest` |
+| Topbar élève | `Élève · 3AC-2` déduit de l'inscription active | `Élève · 3AC-2`, initiales `LB`, repli `Élève` sans inscription | `ProfilConnecteServiceTest`, `IntegrationTest` |
 
 ## 3. Couverture JaCoCo par package
 
 Rapport généré par `mvn clean verify` dans `target/site/jacoco/index.html` et
-`target/site/jacoco/jacoco.csv` (93 classes analysées).
+`target/site/jacoco/jacoco.csv` (102 classes analysées).
 
 | Package | Lignes couvertes / totales | Lignes | Branches | Instructions | Méthodes |
 |---|---:|---:|---:|---:|---:|
 | `com.gestionscolaire` | 1 / 3 | 33,33 % | 0,00 % (0/0) | 37,50 % | 50,00 % |
 | `com.gestionscolaire.config` | 49 / 604 | 8,11 % | 2,15 % (6/279) | 4,93 % | 23,08 % |
-| `com.gestionscolaire.controller` | 202 / 227 | 88,99 % | 68,75 % (33/48) | 87,11 % | 89,74 % |
-| `com.gestionscolaire.dto` | 454 / 499 | 90,98 % | 64,29 % (27/42) | 90,82 % | 87,27 % |
-| `com.gestionscolaire.entity` | 226 / 395 | 57,22 % | 0,00 % (0/0) | 62,85 % | 51,00 % |
+| `com.gestionscolaire.controller` | 213 / 238 | 89,50 % | 68,75 % (33/48) | 87,76 % | 89,47 % |
+| `com.gestionscolaire.dto` | 548 / 595 | 92,10 % | 69,23 % (36/52) | 91,95 % | 88,57 % |
+| `com.gestionscolaire.entity` | 227 / 395 | 57,47 % | 0,00 % (0/0) | 63,14 % | 51,50 % |
 | `com.gestionscolaire.exception` | 6 / 6 | 100,00 % | 0,00 % (0/0) | 100,00 % | 100,00 % |
 | `com.gestionscolaire.mapper` | 1 / 31 | 3,23 % | 0,00 % (0/12) | 3,26 % | 14,29 % |
-| `com.gestionscolaire.service` | 1 079 / 1 263 | 85,43 % | 76,34 % (426/558) | 84,93 % | 82,53 % |
-| **Total** | **2 018 / 3 028** | **66,64 %** | **52,40 % (492/939)** | **55,20 %** | **71,20 %** |
+| `com.gestionscolaire.service` | 1 260 / 1 461 | 86,24 % | 74,52 % (503/675) | 85,89 % | 84,57 % |
+| **Total** | **2 305 / 3 333** | **69,16 %** | **54,22 % (578/1 066)** | **58,16 %** | **73,54 %** |
 
 Le package `config` est bas principalement parce que `DonneesDemoInitializer` (542 lignes)
 n'est jamais exécuté en profil `test` : les tests ne doivent pas toucher ni générer les
 données de démonstration. Le contrôle `verify` exige `LINE COVEREDRATIO ≥ 0,55` pour le
-bundle ; il est satisfait avec 66,64 %. Les classes du tableau de bord administrateur
+bundle ; il est satisfait avec 69,16 %. Les classes du tableau de bord administrateur
 restent couvertes à 96,32 % pour `DashboardAdminService` et 100 % pour
 `TableauDeBordController`. Pour l'étape 11, `DashboardEnseignantService` est couvert à
-93,77 % (241/257 lignes), `TableauDeBordController` à 100 % et les DTO enseignant à
-95,24 % (`ProgressionClasseDto`), 100 % (`TableauBordEnseignantDto`) et 90 %
-(`SeanceJourDto`).
+93,77 % (241/257 lignes) et les DTO enseignant à 95,24 % (`ProgressionClasseDto`),
+100 % (`TableauBordEnseignantDto`) et 90 % (`SeanceJourDto`). Pour l'étape 12 :
+`TableauDeBordController` 100 % (42/42), `DashboardEleveService` 92,93 % (92/99),
+`DashboardParentService` 87,50 % (49/56), `DashboardNotes` 92,59 % (25/27),
+`DashboardAbsences` 83,33 % (10/12) et `ProfilConnecteService` 97,06 % (33/34).
 
 ## 4. Bugs trouvés et corrections
 
@@ -226,7 +260,7 @@ restent couvertes à 96,32 % pour `DashboardAdminService` et 100 % pour
   de leurs assertions `nom`/`prenom` ; les 170 tests de l'étape étaient verts.
 
 Aucun nouveau bug applicatif n'a été révélé par les tests des tableaux de bord
-administrateur et enseignant.
+administrateur, enseignant, élève et parent.
 
 ### Ajustements de tests (pas des bugs applicatifs)
 
@@ -262,7 +296,7 @@ service qui a été corrigé dans le commit `fix:` séparé.
   sélection et de vidage, blocage du double envoi, lancement de l'impression.
 - Le rendu visuel et responsive (comparaison pixel, 1600×1000/1086, petits écrans,
   navigateurs autres que Chrome), y compris le rendu du graphique et des tableaux de
-  bord administrateur et enseignant.
+  bord administrateur, enseignant, élève et parent.
 - Le rendu graphique du PDF et le nombre de pages contrôlé automatiquement : les tests
   d'intégration vérifient l'en-tête, le type MIME et la signature `%PDF` ; la mise en page
   A4, les polices embarquées et les accents ont été contrôlés manuellement.
@@ -272,17 +306,17 @@ service qui a été corrigé dans le commit `fix:` séparé.
 - Les branches `DataIntegrityViolationException`/`ConcurrencyFailureException` du
   contrôleur d'inscription, les messages, la réinitialisation de mot de passe, la
   limitation de tentatives, les en-têtes de sécurité avancés et les tests de charge.
-- Les écrans non encore développés (tableaux de bord définitifs élève, parent,
-  messagerie) et les entités `Message`/`Seance` au-delà des requêtes et contraintes
-  testées.
-- La valeur `app.demo.effectif-2025-2026=1212` est une valeur de démonstration : la base
-  ne contient qu'une seule année scolaire. Le cas « sans valeur » est testé, mais aucune
-  donnée réelle 2025-2026 n'existe en base.
+- Les écrans non encore développés (messagerie) et les entités `Message`/`Seance`
+  au-delà des requêtes et contraintes testées.
+- La valeur `app.demo.effectif-2025-2026=1212` et la valeur `app.demo.rang-precedent=6`
+  sont des valeurs de démonstration : la base ne contient qu'une seule année scolaire et
+  aucun classement précédent. Les cas « sans valeur » ou invalide sont testés, mais aucune
+  donnée réelle 2025-2026 ou de rang antérieur n'existe en base.
 
 ## 6. Vérifications manuelles des étapes précédentes (hors tests automatisés)
 
-Ces vérifications ont été faites à la main lors des étapes 8, 9, 10 et 11 ; elles ne sont
-**pas** comptées dans les 187 tests automatisés.
+Ces vérifications ont été faites à la main lors des étapes 8, 9, 10, 11 et 12 ; elles ne
+sont **pas** comptées dans les 215 tests automatisés.
 
 - **Étape 8 — saisie des notes (écran 07)** :
   - requêtes HTTP réelles avec comptes admin/enseignant/élève/parent/anonyme ; 403 sur
@@ -353,6 +387,34 @@ Ces vérifications ont été faites à la main lors des étapes 8, 9, 10 et 11 ;
   - application arrêtée après vérification ; base de démo intacte (`22 395` notes,
     `1 248` élèves et inscriptions, `1 245` liens parent-élève, `2 567` utilisateurs,
     `1 244` parents).
+- **Étape 12 — tableaux de bord élève et parent (écrans 08 et 09)** :
+  - comparaison visuelle en 1600×1000 avec les maquettes 08 et 09, sans erreur console
+    et sans débordement (`1600 × 1000`) : 4 cartes KPI `299 × 127 px` et grille
+    `739 / 493 px` côté élève ; deux cartes enfant `616 × 149 px` et tableau des notes
+    côté parent ;
+  - **élève Lina** : `Bonjour Lina`, `3AC-2 · Massar R132056718`, topbar
+    `Élève · 3AC-2` (avatar `LB`), moyenne `14,31`, rang `4e / 32`, évolution
+    `▲ 2 places` (rang précédent de démo `6`), absences `2` libellées
+    `demi-journées, dont 1 justifiée`, prochain devoir `Physique-Chimie` le
+    `mardi 15 décembre` ; 4 dernières notes (Mathématiques 16, Physique-Chimie 15,
+    Français 13,5, Histoire-Géographie 9,5) et 4 cours du lundi (`08:30` Mathématiques ·
+    Salle 12, `09:30` Français · Salle 12, `10:30` Anglais · Salle 05, `14:30`
+    Sciences de la vie et de la Terre · Labo 2) ; bouton `Voir mon bulletin` →
+    `/eleve/bulletins` ;
+  - **parent Khalid** : `Bonjour M. Benali`, `Suivi de vos enfants · Semestre 1`,
+    cartes Lina (`3AC-2 · Collège`, `14,31 / 20`, `Rang 4e sur 32`) et Adam
+    (`1AC-1 · Collège`, `13,20 / 20`, `Rang 12e sur 35`), `1 absence non justifiée`
+    pour chacun selon la base ; avatars `LB` vert et `AB` sarcelle avec initiales
+    blanches (`rgb(255, 255, 255)`) ; `Dernières notes de Lina` (Mathématiques 16,
+    Physique-Chimie 15, Français 13,5 avec dates `10 déc.`, `9 déc.`, `8 déc.`) et lien
+    `Ouvrir le bulletin` → `/parent/bulletins/1` ;
+  - écarts assumés avec les maquettes : recherche globale masquée pour les rôles non
+    admin, moyenne de Lina `14,31` au lieu de `14,50`, Adam en `1AC-1 · Collège` au lieu
+    de `6AEP-3 · Primaire`, libellés complets des matières issus de la base, troisième
+    note du parent `Français` (dernière note réelle) et absence non justifiée affichée
+    aussi pour Lina (la base en contient une pour chaque enfant) ;
+  - valeurs vérifiées identiques aux bulletins (`BulletinService`) : Lina `14,31` et
+    `4e / 32`, Adam `13,20` et `12e / 35` ; application arrêtée après comparaison.
 - Les tests automatisés ci-dessus reprennent plusieurs de ces règles, mais les contrôles
   visuels, PDF/image et navigateur restent des vérifications manuelles séparées.
 
@@ -371,4 +433,6 @@ Le rapport lui-même est ajouté par un commit `docs:` distinct. Aucun `git push
 effectué. Les tests du tableau de bord administrateur ont été ajoutés à l'étape 10 sur la
 branche `feature/dashboard-admin`, puis ceux du tableau de bord enseignant à l'étape 11
 sur la branche `feature/dashboard-enseignant`. Le correctif d'appariement de la tendance
-et d'ordre des classes a été ajouté sur la branche `fix/dashboard-enseignant`.
+et d'ordre des classes a été ajouté sur la branche `fix/dashboard-enseignant`. Les tests
+des tableaux de bord élève et parent ont été ajoutés à l'étape 12 sur la branche
+`feature/dashboards-eleve-parent`.

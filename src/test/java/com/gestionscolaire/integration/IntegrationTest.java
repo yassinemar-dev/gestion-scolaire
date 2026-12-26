@@ -1,10 +1,16 @@
 package com.gestionscolaire.integration;
 
+import com.gestionscolaire.dto.BulletinDto;
+import com.gestionscolaire.dto.CoursJourDto;
+import com.gestionscolaire.dto.DerniereNoteDto;
+import com.gestionscolaire.dto.EnfantDashboardDto;
 import com.gestionscolaire.dto.EleveFormulaireDto;
 import com.gestionscolaire.dto.NotesPageDto;
 import com.gestionscolaire.dto.ProgressionClasseDto;
 import com.gestionscolaire.dto.TableauBordAdminDto;
+import com.gestionscolaire.dto.TableauBordEleveDto;
 import com.gestionscolaire.dto.TableauBordEnseignantDto;
+import com.gestionscolaire.dto.TableauBordParentDto;
 import com.gestionscolaire.entity.Absence;
 import com.gestionscolaire.entity.AnneeScolaire;
 import com.gestionscolaire.entity.Classe;
@@ -709,6 +715,209 @@ class IntegrationTest extends AbstractMySqlTest {
                 });
         assertThat(tableau.getSeances()).extracting(s -> s.getHoraire() + " " + s.getClasse() + " " + s.getSalle())
                 .containsExactly("08:30–09:30 3AC-2 Salle 12", "14:30–15:30 3AC-2 Salle 21");
+    }
+
+    @Test
+    void tableau_de_bord_eleve_reutilise_le_bulletin_et_ses_donnees() throws Exception {
+        AnneeScolaire annee = creerAnneeActive();
+        Classe classe = creerClasse("3AC-2", "3AC", annee);
+        Matiere maths = creerMatiere("Mathématiques", 1);
+        Matiere physique = creerMatiere("Physique-Chimie", 2);
+        Utilisateur profUtilisateur = creerUtilisateur("prof.eleve.dash@it.ma", "Alaoui", "Karim",
+                Role.ENSEIGNANT, true);
+        Enseignant prof = creerEnseignant("Alaoui", "Karim", profUtilisateur);
+        Enseignement ensMath = enseignementRepository.save(new Enseignement(prof, classe, maths,
+                new BigDecimal("7")));
+        Enseignement ensPhysique = enseignementRepository.save(new Enseignement(prof, classe, physique,
+                new BigDecimal("5")));
+        Evaluation mathDevoir2 = evaluationRepository.save(new Evaluation(ensMath, "Devoir n°2", 1,
+                LocalDate.of(2026, 12, 10), new BigDecimal("2")));
+        Evaluation physiqueDevoir2 = evaluationRepository.save(new Evaluation(ensPhysique, "Devoir n°2", 1,
+                LocalDate.of(2026, 12, 9), new BigDecimal("2")));
+        evaluationRepository.save(new Evaluation(ensPhysique, "Devoir n°3", 1,
+                LocalDate.of(2026, 12, 15), new BigDecimal("2")));
+
+        Utilisateur linaUtilisateur = creerUtilisateur("lina.dash.eleve@it.ma", "Benali", "Lina",
+                Role.ELEVE, true);
+        Utilisateur omarUtilisateur = creerUtilisateur("omar.dash.eleve@it.ma", "Idrissi", "Omar",
+                Role.ELEVE, true);
+        Eleve lina = creerEleve("Benali", "Lina", "R930000101", linaUtilisateur);
+        Eleve omar = creerEleve("Idrissi", "Omar", "R930000102", omarUtilisateur);
+        Inscription inscriptionLina = inscrire(lina, classe, annee, StatutInscription.VALIDEE);
+        Inscription inscriptionOmar = inscrire(omar, classe, annee, StatutInscription.VALIDEE);
+
+        noteRepository.save(new Note(mathDevoir2, inscriptionLina, new BigDecimal("16")));
+        noteRepository.save(new Note(physiqueDevoir2, inscriptionLina, new BigDecimal("15")));
+        noteRepository.save(new Note(mathDevoir2, inscriptionOmar, new BigDecimal("10")));
+        absenceRepository.save(new Absence(lina, LocalDate.of(2026, 12, 14), DemiJournee.MATIN,
+                true, "Maladie"));
+        absenceRepository.save(new Absence(lina, LocalDate.of(2026, 12, 14), DemiJournee.APRES_MIDI,
+                false, null));
+        seanceRepository.save(new Seance(ensMath, JourSemaine.LUNDI,
+                LocalTime.of(8, 30), LocalTime.of(9, 30), "Salle 12"));
+        seanceRepository.save(new Seance(ensPhysique, JourSemaine.LUNDI,
+                LocalTime.of(14, 30), LocalTime.of(15, 30), "Labo 2"));
+
+        ComptePrincipal compteLina = new ComptePrincipal(linaUtilisateur);
+        BulletinDto bulletin = bulletinService.bulletinEleveConnecte(compteLina);
+
+        var resultat = mockMvc.perform(get("/eleve").with(user(compteLina)))
+                .andExpect(status().isOk())
+                .andExpect(view().name("eleve/tableau-de-bord"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Bonjour Lina")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Élève · 3AC-2")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(">LB<")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        "3AC-2 · Massar R930000101")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(bulletin.getMoyenneGenerale())))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(bulletin.getRang())))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        "demi-journées, dont 1 justifiée")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Physique-Chimie")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("mardi 15 décembre")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Mathématiques · Salle 12")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Physique-Chimie · Labo 2")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Voir mon bulletin")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        "href=\"/eleve/bulletins\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("Omar"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("▲"))))
+                .andReturn();
+
+        TableauBordEleveDto tableau = (TableauBordEleveDto) resultat.getModelAndView()
+                .getModel().get("tableauBord");
+        assertThat(tableau.getMoyenneGenerale()).isEqualTo(bulletin.getMoyenneGenerale());
+        assertThat(tableau.getRang()).isEqualTo(bulletin.getRang());
+        assertThat(tableau.getEvolutionRang()).isNull();
+        assertThat(tableau.getSousTitre()).isEqualTo("3AC-2 · Massar R930000101");
+        assertThat(tableau.getAbsences()).isEqualTo("2");
+        assertThat(tableau.getAbsencesDetail()).isEqualTo("demi-journées, dont 1 justifiée");
+        assertThat(tableau.getProchainDevoirMatiere()).isEqualTo("Physique-Chimie");
+        assertThat(tableau.getProchainDevoirDate()).isEqualTo("mardi 15 décembre");
+        assertThat(tableau.getDernieresNotes()).extracting(DerniereNoteDto::getMatiere)
+                .containsExactly("Mathématiques", "Physique-Chimie");
+        assertThat(tableau.getCoursDuJour()).extracting(CoursJourDto::getHoraire)
+                .containsExactly("08:30", "14:30");
+        assertThat(tableau.getCoursDuJour()).extracting(CoursJourDto::getDetails)
+                .containsExactly("Mathématiques · Salle 12", "Physique-Chimie · Labo 2");
+    }
+
+    @Test
+    void tableau_de_bord_parent_limite_aux_enfants_et_reutilise_les_bulletins() throws Exception {
+        AnneeScolaire annee = creerAnneeActive();
+        Classe classeLina = creerClasse("3AC-2", "3AC", annee);
+        Classe classeAdam = creerClasse("1AC-1", "1AC", annee);
+        Matiere maths = creerMatiere("Mathématiques", 1);
+        Matiere physique = creerMatiere("Physique-Chimie", 2);
+        Utilisateur profUtilisateur = creerUtilisateur("prof.parent.dash@it.ma", "Alaoui", "Karim",
+                Role.ENSEIGNANT, true);
+        Enseignant prof = creerEnseignant("Alaoui", "Karim", profUtilisateur);
+        Enseignement ensMathLina = enseignementRepository.save(new Enseignement(prof, classeLina, maths,
+                new BigDecimal("7")));
+        Enseignement ensPhysLina = enseignementRepository.save(new Enseignement(prof, classeLina, physique,
+                new BigDecimal("5")));
+        Enseignement ensMathAdam = enseignementRepository.save(new Enseignement(prof, classeAdam, maths,
+                new BigDecimal("7")));
+        Evaluation mathLina = evaluationRepository.save(new Evaluation(ensMathLina, "Devoir n°2", 1,
+                LocalDate.of(2026, 12, 10), new BigDecimal("2")));
+        Evaluation physiqueLina = evaluationRepository.save(new Evaluation(ensPhysLina, "Devoir n°2", 1,
+                LocalDate.of(2026, 12, 9), new BigDecimal("2")));
+        Evaluation mathAdam = evaluationRepository.save(new Evaluation(ensMathAdam, "Devoir n°2", 1,
+                LocalDate.of(2026, 12, 8), new BigDecimal("2")));
+
+        Utilisateur parentUtilisateur = creerUtilisateur("parent.dash.ep@it.ma", "Benali", "Khalid",
+                Role.PARENT, true);
+        Parent parent = new Parent("Khalid Benali", "parent.dash.ep@it.ma", parentUtilisateur);
+
+        Utilisateur linaUtilisateur = creerUtilisateur("lina.dash.parent@it.ma", "Benali", "Lina",
+                Role.ELEVE, true);
+        Utilisateur adamUtilisateur = creerUtilisateur("adam.dash.parent@it.ma", "Benali", "Adam",
+                Role.ELEVE, true);
+        Utilisateur omarUtilisateur = creerUtilisateur("omar.dash.parent@it.ma", "Idrissi", "Omar",
+                Role.ELEVE, true);
+        Eleve lina = creerEleve("Benali", "Lina", "R940000101", linaUtilisateur);
+        Eleve adam = creerEleve("Benali", "Adam", "R940000102", adamUtilisateur);
+        Eleve omar = creerEleve("Idrissi", "Omar", "R940000103", omarUtilisateur);
+        parent.getEleves().add(lina);
+        parent.getEleves().add(adam);
+        parent = parentRepository.saveAndFlush(parent);
+
+        Inscription inscriptionLina = inscrire(lina, classeLina, annee, StatutInscription.VALIDEE);
+        Inscription inscriptionAdam = inscrire(adam, classeAdam, annee, StatutInscription.VALIDEE);
+        Inscription inscriptionOmar = inscrire(omar, classeLina, annee, StatutInscription.VALIDEE);
+
+        noteRepository.save(new Note(mathLina, inscriptionLina, new BigDecimal("16")));
+        noteRepository.save(new Note(physiqueLina, inscriptionLina, new BigDecimal("15")));
+        noteRepository.save(new Note(mathAdam, inscriptionAdam, new BigDecimal("13")));
+        noteRepository.save(new Note(mathLina, inscriptionOmar, new BigDecimal("18")));
+        absenceRepository.save(new Absence(lina, LocalDate.of(2026, 12, 14), DemiJournee.MATIN,
+                true, "Maladie"));
+        absenceRepository.save(new Absence(lina, LocalDate.of(2026, 12, 14), DemiJournee.APRES_MIDI,
+                false, null));
+        absenceRepository.save(new Absence(adam, LocalDate.of(2026, 12, 14), DemiJournee.MATIN,
+                false, null));
+
+        ComptePrincipal compteParent = new ComptePrincipal(parentUtilisateur);
+        BulletinDto bulletinLina = bulletinService.bulletinPour(lina.getId(), compteParent);
+        BulletinDto bulletinAdam = bulletinService.bulletinPour(adam.getId(), compteParent);
+
+        var resultat = mockMvc.perform(get("/parent").with(user(compteParent)))
+                .andExpect(status().isOk())
+                .andExpect(view().name("parent/tableau-de-bord"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Bonjour M. Benali")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Suivi de vos enfants · Semestre 1")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(">KB<")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Parent")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Lina Benali")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Adam Benali")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("3AC-2")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("1AC-1")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Collège")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        bulletinLina.getMoyenneGenerale() + " / 20")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        bulletinAdam.getMoyenneGenerale() + " / 20")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        "Rang " + bulletinLina.getRang().replace(" / ", " sur "))))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("1 absence non justifiée")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Dernières notes de Lina")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("10 déc.")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Ouvrir le bulletin")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        "href=\"/parent/bulletins/" + lina.getId() + "\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("Omar"))))
+                .andReturn();
+
+        TableauBordParentDto tableau = (TableauBordParentDto) resultat.getModelAndView()
+                .getModel().get("tableauBord");
+        assertThat(tableau.getEnfants()).extracting(EnfantDashboardDto::getPrenom)
+                .containsExactly("Lina", "Adam");
+        assertThat(tableau.getEnfants().get(0).getMoyenneGenerale())
+                .isEqualTo(bulletinLina.getMoyenneGenerale());
+        assertThat(tableau.getEnfants().get(0).getRang()).isEqualTo(bulletinLina.getRang());
+        assertThat(tableau.getEnfants().get(1).getMoyenneGenerale())
+                .isEqualTo(bulletinAdam.getMoyenneGenerale());
+        assertThat(tableau.getEnfants().get(1).getRang()).isEqualTo(bulletinAdam.getRang());
+        assertThat(tableau.getEnfants().get(0).getAbsencesNonJustifiees()).isEqualTo(1);
+        assertThat(tableau.getEnfants().get(1).getAbsencesNonJustifiees()).isEqualTo(1);
+        assertThat(tableau.getPrenomEnfant()).isEqualTo("Lina");
+        assertThat(tableau.getUrlBulletin()).isEqualTo("/parent/bulletins/" + lina.getId());
+        assertThat(tableau.getDernieresNotes()).extracting(DerniereNoteDto::getMatiere)
+                .containsExactly("Mathématiques", "Physique-Chimie");
+
+        mockMvc.perform(get("/parent/bulletins/" + lina.getId()).with(user(compteParent)))
+                .andExpect(status().isOk())
+                .andExpect(view().name("bulletins/bulletin"));
+        mockMvc.perform(get("/parent/bulletins/" + omar.getId()).with(user(compteParent)))
+                .andExpect(status().isForbidden());
+
+        assertThat(parentRepository.compterLiensAvecEleve(parentUtilisateur.getId(), lina.getId())).isEqualTo(1);
+        assertThat(parentRepository.compterLiensAvecEleve(parentUtilisateur.getId(), adam.getId())).isEqualTo(1);
+        assertThat(parentRepository.compterLiensAvecEleve(parentUtilisateur.getId(), omar.getId())).isZero();
+        assertThat(inscriptionAdam.getId()).isNotNull();
     }
 
     private <T> List<T> executerEnParallele(int nombre, Callable<T> tache) throws Exception {
