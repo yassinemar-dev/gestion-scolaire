@@ -2,6 +2,7 @@ package com.gestionscolaire.repository;
 
 import com.gestionscolaire.entity.Note;
 import com.gestionscolaire.entity.StatutInscription;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -60,4 +61,24 @@ public interface NoteRepository extends JpaRepository<Note, Long> {
                                                                     @Param("enseignantId") Long enseignantId,
                                                                     @Param("semestre") int semestre,
                                                                     @Param("statutExclu") StatutInscription statutExclu);
+
+    @Query("""
+            select m.nom, ev.libelle, ev.dateEvaluation, n.valeur
+            from Note n
+            join n.evaluation ev
+            join ev.enseignement en
+            join en.matiere m
+            join n.inscription i
+            where i.eleve.id = :eleveId
+              and i.anneeScolaire.id = :anneeId
+              and i.statut <> :statutExclu
+              and en.classe.id = i.classe.id
+              and ev.semestre = :semestre
+            order by ev.dateEvaluation desc, ev.id desc, n.id desc
+            """)
+    List<Object[]> trouverDernieresNotesEleve(@Param("eleveId") Long eleveId,
+                                              @Param("anneeId") Long anneeId,
+                                              @Param("semestre") int semestre,
+                                              @Param("statutExclu") StatutInscription statutExclu,
+                                              Pageable pageable);
 }

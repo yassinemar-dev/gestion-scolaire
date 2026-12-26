@@ -18,6 +18,10 @@ app:
     # Ordre d'affichage des classes du tableau de bord enseignant (maquette 06).
     # Les classes absentes de cette liste sont ajoutées ensuite par ordre alphabétique.
     ordre-classes-enseignant: "3AC-2,2AC-1,2AC-3,TC-3"
+    # Valeur de démonstration uniquement : aucun classement précédent n'est stocké en base.
+    # Rang précédent de Lina Benali (élève de démo) pour afficher « ▲ 2 places ».
+    # Sans cette propriété (ou si elle est invalide), l'indication est masquée.
+    rang-precedent: 6
 
 logging:
   level:

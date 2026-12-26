@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/gabarit :: head(${titre})}"></head>
+<body class="app-body">
+
+<aside th:replace="~{fragments/gabarit :: sidebar(${role}, ${active})}"></aside>
+
+<div class="app-contenu">
+    <header th:replace="~{fragments/gabarit :: topbar(${role}, ${filAriane}, ${recherche}, ${utilisateur})}"></header>
+
+    <main class="app-page app-page--dashboard">
+        <div class="entete-page entete-page--dashboard">
+            <div>
+                <h1 class="titre-page" th:text="${salutation}">Bonjour Lina</h1>
+                <p class="sous-titre-page" th:text="${tableauBord.sousTitre}">3AC-2 · Massar R132056718</p>
+            </div>
+            <div class="actions-page actions-dashboard">
+                <a class="bouton-admin bouton-admin--primaire" th:href="@{/eleve/bulletins}">Voir mon bulletin</a>
+            </div>
+        </div>
+
+        <section class="grille-kpi" aria-label="Indicateurs de l'élève">
+            <article class="carte-kpi">
+                <p class="carte-kpi__label">Moyenne générale</p>
+                <p class="carte-kpi__valeur" th:text="${tableauBord.moyenneGenerale}">14,31</p>
+                <p class="carte-kpi__comparaison carte-kpi__comparaison--succes"
+                   th:text="${tableauBord.semestreLibelle}">Semestre 1</p>
+            </article>
+
+            <article class="carte-kpi">
+                <p class="carte-kpi__label">Rang dans la classe</p>
+                <p class="carte-kpi__valeur" th:text="${tableauBord.rang}">4e / 32</p>
+                <p class="carte-kpi__comparaison"
+                   th:if="${tableauBord.evolutionRang != null}"
+                   th:classappend="${tableauBord.tendanceRang != null ? ' carte-kpi__comparaison--' + tableauBord.tendanceRang : ''}"
+                   th:text="${tableauBord.evolutionRang}">▲ 2 places</p>
+            </article>
+
+            <article class="carte-kpi">
+                <p class="carte-kpi__label">Absences</p>
+                <p class="carte-kpi__valeur" th:text="${tableauBord.absences}">2</p>
+                <p class="carte-kpi__comparaison" th:text="${tableauBord.absencesDetail}">demi-journées, dont 1 justifiée</p>
+            </article>
+
+            <article class="carte-kpi">
+                <p class="carte-kpi__label">Prochain devoir</p>
+                <p class="carte-kpi__valeur" th:text="${tableauBord.prochainDevoirMatiere}">Physique</p>
+                <p class="carte-kpi__comparaison" th:text="${tableauBord.prochainDevoirDate}">mardi 15 décembre</p>
+            </article>
+        </section>
+
+        <div class="grille-dashboard grille-dashboard--eleve">
+            <section class="carte-dashboard carte-notes-eleve" aria-labelledby="titre-dernieres-notes">
+                <header class="carte-dashboard__entete">
+                    <h2 class="carte-dashboard__titre" id="titre-dernieres-notes">Dernières notes</h2>
+                </header>
+                <p class="dashboard-vide" th:if="${#lists.isEmpty(tableauBord.dernieresNotes)}">
+                    Aucune note pour le moment.
+                </p>
+                <div class="tableau-dashboard__conteneur" th:if="${!#lists.isEmpty(tableauBord.dernieresNotes)}">
+                    <table class="tableau-notes tableau-notes--eleve">
+                        <colgroup>
+                            <col class="col-notes-matiere-eleve">
+                            <col class="col-notes-evaluation-eleve">
+                            <col class="col-notes-valeur">
+                        </colgroup>
+                        <thead>
+                        <tr>
+                            <th scope="col">Matière</th>
+                            <th scope="col">Évaluation</th>
+                            <th scope="col">Note</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="note : ${tableauBord.dernieresNotes}">
+                            <td th:text="${note.matiere}">Mathématiques</td>
+                            <td th:text="${note.evaluation}">Devoir n°2</td>
+                            <td>
+                                <span class="note-pill"
+                                      th:classappend="${' note-pill--' + note.typeBadge}"
+                                      th:text="${note.note}">16</span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="carte-dashboard carte-cours-jour" aria-labelledby="titre-aujourd-hui">
+                <header class="carte-dashboard__entete">
+                    <h2 class="carte-dashboard__titre" id="titre-aujourd-hui">Aujourd'hui</h2>
+                </header>
+                <div class="carte-dashboard__corps carte-cours-jour__corps">
+                    <p class="dashboard-vide" th:if="${#lists.isEmpty(tableauBord.coursDuJour)}">
+                        Aucun cours aujourd'hui.
+                    </p>
+                    <div class="cours-liste" th:if="${!#lists.isEmpty(tableauBord.coursDuJour)}">
+                        <div class="cours-ligne" th:each="cours : ${tableauBord.coursDuJour}">
+                            <span class="cours-ligne__horaire" th:text="${cours.horaire}">08:30</span>
+                            <span class="cours-ligne__details" th:text="${cours.details}">Mathématiques · Salle 12</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+
+</body>
+</html>
