@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/gabarit :: head(${titre})}"></head>
+<body class="app-body">
+
+<aside th:replace="~{fragments/gabarit :: sidebar(${role}, ${active})}"></aside>
+
+<div class="app-contenu">
+    <header th:replace="~{fragments/gabarit :: topbar(${role}, ${filAriane}, ${recherche}, ${utilisateur})}"></header>
+
+    <main class="app-page">
+        <div class="entete-page">
+            <div>
+                <h1 class="titre-page">Saisie des notes</h1>
+                <p class="sous-titre-page" th:text="${sousTitre}">Seules les classes qui vous sont affectées sont proposées.</p>
+            </div>
+        </div>
+
+        <div class="alerte-formulaire alerte-formulaire--succes" role="status"
+             th:if="${succes != null}" th:text="${succes}">Notes enregistrées.</div>
+
+        <div class="alerte-formulaire alerte-formulaire--erreur" role="alert"
+             th:if="${notesPage.contientErreurs}">
+            Certaines notes sont invalides : aucune note n'a été enregistrée.
+        </div>
+
+        <form id="formulaire-notes" th:action="${actionNotes}" method="post" data-formulaire-notes>
+            <input type="hidden" name="classe" th:value="${notesPage.classeId}">
+            <input type="hidden" name="matiere" th:value="${notesPage.matiereId}">
+            <input type="hidden" name="evaluation" th:value="${notesPage.evaluationId}">
+
+            <section class="carte-formulaire carte-evaluation" aria-labelledby="titre-evaluation">
+                <div class="carte-formulaire__entete">
+                    <h2 class="carte-formulaire__titre" id="titre-evaluation">Évaluation</h2>
+                </div>
+                <div class="carte-formulaire__corps">
+                    <div class="grille-evaluation">
+                        <div class="groupe-form">
+                            <label class="etiquette-form" for="selection-classe">Classe</label>
+                            <select id="selection-classe" class="champ-form champ-form--select"
+                                    data-reload-notes data-param="classe"
+                                    th:attr="data-valeur-initiale=${notesPage.classeId}">
+                                <option th:each="classe : ${notesPage.classes}"
+                                        th:value="${classe.id}" th:text="${classe.nom}"
+                                        th:selected="${classe.id == notesPage.classeId}">3AC-2</option>
+                            </select>
+                        </div>
+
+                        <div class="groupe-form">
+                            <label class="etiquette-form" for="selection-matiere">Matière</label>
+                            <select id="selection-matiere" class="champ-form champ-form--select"
+                                    data-reload-notes data-param="matiere"
+                                    th:attr="data-valeur-initiale=${notesPage.matiereId}">
+                                <option th:each="matiere : ${notesPage.matieres}"
+                                        th:value="${matiere.id}" th:text="${matiere.nom}"
+                                        th:selected="${matiere.id == notesPage.matiereId}">Mathématiques</option>
+                            </select>
+                        </div>
+
+                        <div class="groupe-form">
+                            <label class="etiquette-form" for="selection-evaluation">Évaluation</label>
+                            <select id="selection-evaluation" class="champ-form champ-form--select"
+                                    data-reload-notes data-param="evaluation"
+                                    th:attr="data-valeur-initiale=${notesPage.evaluationId}">
+                                <option th:each="evaluation : ${notesPage.evaluations}"
+                                        th:value="${evaluation.id}" th:text="${evaluation.libelle}"
+                                        th:selected="${evaluation.id == notesPage.evaluationId}">Devoir n°2 – S1</option>
+                            </select>
+                        </div>
+
+                        <div class="groupe-form">
+                            <label class="etiquette-form" for="coefficient">Coefficient</label>
+                            <input id="coefficient" type="text" class="champ-form champ-form--lecture"
+                                   th:value="${notesPage.coefficient}" value="2" readonly>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="carte-formulaire carte-saisie" aria-labelledby="titre-eleves-notes">
+                <div class="carte-formulaire__entete">
+                    <h2 class="carte-formulaire__titre" id="titre-eleves-notes"
+                        th:text="'Élèves – ' + ${notesPage.classeNom}">Élèves – 3AC-2</h2>
+                </div>
+
+                <div class="tableau-notes__conteneur">
+                    <table class="tableau-notes">
+                        <colgroup>
+                            <col class="col-note-eleve">
+                            <col class="col-note-massar">
+                            <col class="col-note-valeur">
+                        </colgroup>
+                        <thead>
+                        <tr>
+                            <th scope="col">Élève</th>
+                            <th scope="col">Code Massar</th>
+                            <th scope="col">Note / 20</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(notesPage.lignes)}">
+                            <td colspan="3" class="tableau-notes__vide">Aucun élève inscrit dans cette classe.</td>
+                        </tr>
+                        <tr th:each="ligne : ${notesPage.lignes}">
+                            <td>
+                                <div class="cellule-eleve">
+                                    <span th:replace="~{fragments/gabarit :: avatar(${ligne.initiales}, ${ligne.couleurAvatar})}"></span>
+                                    <span class="cellule-eleve__texte">
+                                        <span class="cellule-eleve__nom" th:text="${ligne.prenom + ' ' + ligne.nom}">Lina Benali</span>
+                                        <span class="cellule-eleve__code" th:text="${notesPage.classeNom}">3AC-2</span>
+                                    </span>
+                                </div>
+                            </td>
+                            <td th:text="${ligne.codeMassar}">R132056718</td>
+                            <td>
+                                <div class="cellule-note">
+                                    <input type="text" inputmode="decimal" autocomplete="off" maxlength="5"
+                                           class="champ-note" placeholder="–" aria-label="Note sur 20"
+                                           th:classappend="${ligne.erreur != null} ? ' est-invalide'"
+                                           th:name="${'note_' + ligne.inscriptionId}"
+                                           th:value="${ligne.valeurSaisie}"
+                                           th:attr="data-valeur-initiale=${ligne.valeurSaisie}">
+                                    <p class="erreur-champ" th:if="${ligne.erreur != null}"
+                                       th:text="${ligne.erreur}">Note invalide.</p>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="pied-saisie">
+                    <p class="pied-saisie__compteur" id="compteur-notes"
+                       th:text="${notesPage.texteCompteur}">24 notes saisies sur 32 · moyenne provisoire 12,34</p>
+                </div>
+            </section>
+
+            <div class="actions-saisie">
+                <button type="submit" class="bouton-admin bouton-admin--primaire bouton-enregistrer-notes">
+                    Enregistrer les notes
+                </button>
+            </div>
+        </form>
+    </main>
+</div>
+
+</body>
+</html>

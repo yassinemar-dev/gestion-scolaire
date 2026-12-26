@@ -73,6 +73,15 @@ public interface InscriptionRepository extends JpaRepository<Inscription, Long> 
     @Query("""
             select i from Inscription i
             join fetch i.eleve e
+            where i.classe.id = :classeId
+              and i.anneeScolaire.id = :anneeId
+            order by i.id asc
+            """)
+    List<Inscription> trouverPourSaisieNotes(@Param("classeId") Long classeId, @Param("anneeId") Long anneeId);
+
+    @Query("""
+            select i from Inscription i
+            join fetch i.eleve e
             join fetch i.classe c
             join fetch i.anneeScolaire a
             order by i.dateInscription desc, i.id asc

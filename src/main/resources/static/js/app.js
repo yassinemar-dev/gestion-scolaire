@@ -61,4 +61,110 @@ document.addEventListener('DOMContentLoaded', function () {
             window.location.assign(url.toString());
         });
     });
+
+    const formulaireNotes = document.getElementById('formulaire-notes');
+    if (formulaireNotes) {
+        const champsNotes = Array.from(formulaireNotes.querySelectorAll('.champ-note'));
+        const compteurNotes = document.getElementById('compteur-notes');
+        let enregistrementEnCours = false;
+        let navigationAutorisee = false;
+
+        function analyserNote(texte) {
+            const valeur = (texte || '').trim();
+            if (valeur === '') {
+                return { valide: true, vide: true };
+            }
+            if (!/^[0-9]{1,2}(?:[.,][0-9]{1,2})?$/.test(valeur)) {
+                return { valide: false };
+            }
+            const nombre = Number(valeur.replace(',', '.'));
+            if (!Number.isFinite(nombre) || nombre > 20) {
+                return { valide: false };
+            }
+            return { valide: true, nombre: nombre };
+        }
+
+        function formaterMoyenne(somme, nombreDeNotes) {
+            const moyenne = Math.round((somme / nombreDeNotes + Number.EPSILON) * 100) / 100;
+            return moyenne.toFixed(2).replace(/0+$/, '').replace(/\.$/, '').replace('.', ',');
+        }
+
+        function estModifie() {
+            return champsNotes.some(function (champ) {
+                return champ.value !== champ.dataset.valeurInitiale;
+            });
+        }
+
+        function mettreAJourCompteur() {
+            let nombreDeNotes = 0;
+            let somme = 0;
+            champsNotes.forEach(function (champ) {
+                const analyse = analyserNote(champ.value);
+                if (analyse.valide && !analyse.vide) {
+                    nombreDeNotes++;
+                    somme += analyse.nombre;
+                }
+            });
+            const moyenne = nombreDeNotes === 0 ? '–' : formaterMoyenne(somme, nombreDeNotes);
+            const libelle = nombreDeNotes > 1 ? 'notes saisies' : 'note saisie';
+            if (compteurNotes) {
+                compteurNotes.textContent = nombreDeNotes + ' ' + libelle + ' sur ' + champsNotes.length
+                    + ' · moyenne provisoire ' + moyenne;
+            }
+        }
+
+        champsNotes.forEach(function (champ) {
+            champ.addEventListener('input', mettreAJourCompteur);
+        });
+
+        formulaireNotes.querySelectorAll('[data-reload-notes]').forEach(function (select) {
+            select.addEventListener('change', function () {
+                if (estModifie()) {
+                    const confirme = window.confirm(
+                        "Des notes non enregistrées seront perdues si vous changez de sélection. Continuer ?");
+                    if (!confirme) {
+                        select.value = select.dataset.valeurInitiale;
+                        return;
+                    }
+                }
+                navigationAutorisee = true;
+                const parametres = new URLSearchParams(window.location.search);
+                parametres.set(select.dataset.param, select.value);
+                if (select.dataset.param === 'classe') {
+                    parametres.delete('matiere');
+                    parametres.delete('evaluation');
+                } else if (select.dataset.param === 'matiere') {
+                    parametres.delete('evaluation');
+                }
+                window.location.assign(window.location.pathname + '?' + parametres.toString());
+            });
+        });
+
+        formulaireNotes.addEventListener('submit', function (evenement) {
+            if (enregistrementEnCours) {
+                evenement.preventDefault();
+                return;
+            }
+            const noteExistanteVidee = champsNotes.some(function (champ) {
+                return champ.dataset.valeurInitiale.trim() !== '' && champ.value.trim() === '';
+            });
+            if (noteExistanteVidee) {
+                const confirme = window.confirm(
+                    "Des notes existantes ont été vidées : elles seront supprimées après enregistrement. Confirmer ?");
+                if (!confirme) {
+                    evenement.preventDefault();
+                    return;
+                }
+            }
+            enregistrementEnCours = true;
+            navigationAutorisee = true;
+        });
+
+        window.addEventListener('beforeunload', function (evenement) {
+            if (!navigationAutorisee && !enregistrementEnCours && estModifie()) {
+                evenement.preventDefault();
+                evenement.returnValue = '';
+            }
+        });
+    }
 });
