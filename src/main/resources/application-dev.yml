@@ -7,6 +7,7 @@ spring:
 app:
   demo:
     enabled: true
+    mot-de-passe: ${DEMO_PASSWORD:}
     date: 2026-12-14
     annee-scolaire: 2026-2027
     semestre: 1

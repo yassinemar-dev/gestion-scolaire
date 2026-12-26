@@ -6,15 +6,20 @@ Spring MVC, Thymeleaf, Spring Security, Spring Data JPA, Flyway et MySQL 8.
 Ce dépôt est développé étape par étape à partir des 10 maquettes du dossier
 `maquettes/`. Le plan et les décisions sont dans [`docs/plan.md`](docs/plan.md).
 
-## État actuel : étape 2 — gabarit et écran de connexion
+## État actuel : étape 3 — comptes, rôles et authentification
 
 - Projet Maven Spring Boot configuré pour Java 21.
 - Base MySQL 8 fournie par Docker Compose, profils `dev` et `test`.
 - Gabarit Thymeleaf commun dans `fragments/gabarit.html` : head, sidebar, topbar,
   badges de statut et avatars à initiales.
-- Écran 01 « Connexion » statique servi sur `/login` (la racine `/` y redirige).
+- Écran 01 « Connexion » relié à Spring Security, avec CSRF actif et déconnexion en POST.
+- Table `utilisateur` créée par la migration Flyway `V1__creation_utilisateur.sql`.
+- 4 comptes de démonstration créés uniquement en profil `dev`, mots de passe hachés
+  avec BCrypt à partir de `DEMO_PASSWORD` (`.env`).
+- Autorisation par URL : `/admin`, `/enseignant`, `/eleve`, `/parent`.
+- Des pages d'attente minimales vérifient les redirections ; les tableaux de bord
+  définitifs arrivent aux étapes 10 à 12.
 - Bootstrap 5.3.9, CSS, JavaScript et police Inter servis localement (aucun CDN).
-- Authentification non encore active : elle arrive à l'étape 3.
 
 ## Prérequis
 
@@ -74,22 +79,40 @@ java -version   # doit afficher 21
 
    Pour repartir d'une base vide : `docker compose down -v`.
 
-## Écran de connexion (étape 2)
+## Connexion et sécurité (étape 3)
 
 - URL : `http://localhost:8081/login` avec le `.env` local (ou `http://localhost:8080/login`
-  avec le port par défaut).
-- Aucun compte n'est encore actif : le bouton « Se connecter » est statique et
-  n'effectue aucune authentification avant l'étape 3.
-- En profil `dev`, la liste « Profil (démonstration) » préremplit uniquement l'adresse
-  e-mail du compte de démonstration correspondant.
+  avec le port par défaut). La racine `/` redirige vers l'espace du rôle connecté.
+- Le rôle vient uniquement de la table `utilisateur`. La liste « Profil (démonstration) »
+  n'a pas de `name` et ne sert qu'à préremplir l'e-mail en profil `dev`.
 - En profil `test`, cette liste est masquée et l'adresse e-mail n'est pas préremplie.
 - Le champ mot de passe reste vide : aucun mot de passe n'est écrit dans la page.
+- CSRF actif sur le formulaire de connexion et sur la déconnexion.
+- Déconnexion : `POST /deconnexion` avec jeton CSRF (bouton « Se déconnecter » de la sidebar).
+- En cas d'e-mail inconnu, de mauvais mot de passe ou de compte inactif, le même message
+  générique est affiché : « E-mail ou mot de passe incorrect. ».
+
+### Comptes de démonstration (profil `dev`)
+
+| Rôle | E-mail | Redirection après connexion |
+|---|---|---|
+| ADMIN | `n.chraibi@ibnkhaldoun.ma` | `/admin` |
+| ENSEIGNANT | `k.alaoui@ibnkhaldoun.ma` | `/enseignant` |
+| ELEVE | `l.benali@ibnkhaldoun.ma` | `/eleve` |
+| PARENT | `k.benali@ibnkhaldoun.ma` | `/parent` |
+
+Le mot de passe commun est la valeur de `DEMO_PASSWORD` dans le fichier `.env`
+(non versionné). Les comptes sont créés au premier démarrage en profil `dev` si la
+table `utilisateur` est vide. Après un changement de `DEMO_PASSWORD`, repartir d'une
+base vide (`docker compose down -v`) pour régénérer les comptes.
 
 ## Base de données
 
 - Image : `mysql:8.4` (service `db` dans `compose.yaml`).
 - Base : `gestion_scolaire`, utilisateur applicatif : `gs_user`.
-- Les migrations Flyway seront ajoutées dans `src/main/resources/db/migration`.
+- Migrations Flyway dans `src/main/resources/db/migration` :
+  - `V1__creation_utilisateur.sql` : table `utilisateur` (e-mail et mot de passe NULL
+    autorisés pour les comptes inactifs, e-mail unique, rôle, champ `actif`).
 - Accès rapide au client MySQL du conteneur :
 
   ```bash
@@ -100,7 +123,7 @@ java -version   # doit afficher 21
 
 | Profil | Usage | Particularités |
 |---|---|---|
-| `dev` | Développement local (défaut) | Cache Thymeleaf désactivé, logs `DEBUG`, données de démo activées (à partir de l'étape 3/4), date de démo `14/12/2026`, année `2026-2027`, semestre 1 |
+| `dev` | Développement local (défaut) | Cache Thymeleaf désactivé, logs `DEBUG`, comptes de démo créés, date de démo `14/12/2026`, année `2026-2027`, semestre 1 |
 | `test` | Réservé à la future phase de tests | Cache activé, logs réduits, données de démo désactivées |
 
 Pour changer de profil : `SPRING_PROFILES_ACTIVE=test mvn spring-boot:run`.
@@ -127,13 +150,26 @@ gestion-scolaire/
 ├── docs/                     # plan et documentation
 ├── src/main/java/com/gestionscolaire/
 │   ├── GestionScolaireApplication.java
-│   ├── config/SecurityConfig.java          # configuration temporaire étape 2
-│   └── controller/ConnexionController.java # / et /login
+│   ├── config/
+│   │   ├── SecurityConfig.java             # URL, login, logout, BCrypt
+│   │   └── ComptesDemoInitializer.java     # 4 comptes de démo (profil dev)
+│   ├── controller/
+│   │   ├── ConnexionController.java        # / et /login
+│   │   └── TableauDeBordController.java    # pages d'attente par rôle
+│   ├── dto/UtilisateurConnecteDto.java
+│   ├── entity/
+│   │   ├── Role.java
+│   │   └── Utilisateur.java
+│   ├── repository/UtilisateurRepository.java
+│   └── service/
+│       ├── ComptePrincipal.java
+│       ├── UtilisateurDetailsService.java
+│       └── ProfilConnecteService.java
 ├── src/main/resources/
 │   ├── application.yml                     # configuration commune
 │   ├── application-dev.yml                 # profil dev
 │   ├── application-test.yml                # profil test
-│   ├── db/migration/                       # migrations Flyway
+│   ├── db/migration/V1__creation_utilisateur.sql
 │   ├── static/
 │   │   ├── css/app.css                     # styles et gabarit
 │   │   ├── js/app.js                       # préremplissage e-mail (démo)
@@ -141,7 +177,8 @@ gestion-scolaire/
 │   │   └── vendor/bootstrap/               # Bootstrap 5.3.9 local
 │   └── templates/
 │       ├── fragments/gabarit.html          # head, sidebar, topbar, badges, avatars
-│       └── auth/connexion.html             # écran 01
+│       ├── auth/connexion.html             # écran 01
+│       └── attente/tableau-de-bord.html    # pages d'attente étape 3
 ├── .env.example                            # modèle de configuration locale
 ├── .gitignore
 └── pom.xml
